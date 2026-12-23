@@ -1,0 +1,64 @@
+{
+ "name": "amulya-os",
+ "version": "1.1.0",
+ "description": "Amulya OS restaurant POS",
+ "main": "main.js",
+ "scripts": {
+  "test": "echo \"Error: no test specified\" && exit 1"
+ },
+ "keywords": [],
+ "author": "Amulya",
+ "license": "ISC",
+ "dependencies": {
+  "@fontsource/inter": "^5.3.2",
+  "@fontsource/space-grotesk": "^5.3.1",
+  "qrcode": "^1.5.4"
+ },
+ "devDependencies": {
+  "electron": "^45.8.2",
+  "electron-builder": "^26.18.0",
+  "playwright-core": "^1.66.1",
+  "resedit": "^3.1.1"
+ },
+ "productName": "Amulya OS",
+ "private": true,
+ "build": {
+  "appId": "in.amulya.os",
+  "productName": "Amulya OS",
+  "files": [
+   "main.js",
+   "server.js",
+   "ui/**/*",
+   "package.json",
+   "!node_modules/@fontsource/**"
+  ],
+  "electronLanguages": [
+   "en-US"
+  ],
+  "compression": "maximum",
+  "win": {
+   "target": [
+    {
+     "target": "nsis",
+     "arch": [
+      "x64"
+     ]
+    }
+   ],
+   "icon": "build/icon.png"
+  },
+  "nsis": {
+   "oneClick": true,
+   "perMachine": false,
+   "createDesktopShortcut": "always",
+   "createStartMenuShortcut": true,
+   "shortcutName": "Amulya OS",
+   "runAfterFinish": true,
+   "deleteAppDataOnUninstall": false,
+   "artifactName": "Amulya-OS-Setup.exe",
+   "differentialPackage": false
+  },
+  "publish": null,
+  "afterPack": "build/afterPack.js"
+ }
+}

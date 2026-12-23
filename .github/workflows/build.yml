@@ -1,0 +1,48 @@
+name: Windows app
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx electron-builder --win --x64 --publish never
+      - name: Install and open it on real Windows
+        shell: pwsh
+        run: |
+          Start-Process dist\Amulya-OS-Setup.exe -ArgumentList '/S' -Wait
+          $exe = "$env:LOCALAPPDATA\Programs\amulya-os\Amulya OS.exe"
+          if (!(Test-Path $exe)) { throw 'not installed' }
+          if (!(Test-Path "$([Environment]::GetFolderPath('Desktop'))\Amulya OS.lnk")) { throw 'no desktop icon' }
+          Start-Process $exe
+          $f = "$env:APPDATA\Amulya OS\data\settings.json"
+          for ($i = 0; $i -lt 40 -and !(Test-Path $f); $i++) { Start-Sleep 1 }
+          Start-Sleep 5
+          $h = @{ 'x-key' = (Get-Content $f | ConvertFrom-Json).key }
+          $s = Invoke-RestMethod http://127.0.0.1:4747/api/state -Headers $h
+          "documents: $($s.docs.Count), role: $($s.role)"
+          if ($s.docs.Count -lt 81) { throw 'menu missing' }
+          $p = Invoke-RestMethod http://127.0.0.1:4747/api/pc -Headers $h
+          "printers: $(($p.printers | ForEach-Object name) -join ', ')"
+          $w = Get-Process 'Amulya OS' | Where-Object MainWindowTitle
+          "window: $($w.MainWindowTitle)"
+          if (!$w) { throw 'no window' }
+      - name: Put it on the download page
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = "v$((Get-Content package.json | ConvertFrom-Json).version)"
+          gh release view $v *> $null
+          if ($LASTEXITCODE -eq 0) { gh release upload $v dist\Amulya-OS-Setup.exe --clobber }
+          else { gh release create $v dist\Amulya-OS-Setup.exe --title "Amulya OS $v" --notes "Neeche Amulya-OS-Setup.exe par click karke download karein." --target $env:GITHUB_SHA }
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          exit 0

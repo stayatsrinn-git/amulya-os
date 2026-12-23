@@ -1,0 +1,352 @@
+<!doctype html><html lang="hi-Latn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="/icon.png"><link rel="apple-touch-icon" href="/icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Amulya OS"><meta name="theme-color" content="#0f4c3a">
+<title>Amulya OS</title>
+<style>
+@font-face{font-family:Inter;font-weight:400;src:url(/f/inter-latin-400-normal.woff2);unicode-range:U+0000-00FF,U+2000-206F,U+2212}
+@font-face{font-family:Inter;font-weight:400;src:url(/f/inter-latin-ext-400-normal.woff2);unicode-range:U+0100-02FF,U+20A0-20CF}
+@font-face{font-family:Inter;font-weight:600;src:url(/f/inter-latin-600-normal.woff2);unicode-range:U+0000-00FF,U+2000-206F,U+2212}
+@font-face{font-family:Inter;font-weight:600;src:url(/f/inter-latin-ext-600-normal.woff2);unicode-range:U+0100-02FF,U+20A0-20CF}
+@font-face{font-family:Inter;font-weight:700;src:url(/f/inter-latin-700-normal.woff2);unicode-range:U+0000-00FF,U+2000-206F,U+2212}
+@font-face{font-family:Inter;font-weight:700;src:url(/f/inter-latin-ext-700-normal.woff2);unicode-range:U+0100-02FF,U+20A0-20CF}
+@font-face{font-family:'Space Grotesk';font-weight:700;src:url(/f/space-grotesk-latin-700-normal.woff2)}
+[hidden]{display:none!important}
+:root{--bg:#f2f5f3;--card:#fff;--ink:#14201b;--brand:#0f4c3a;--gold:#f2b705;--line:#cdd8d2;--bad:#b3261e;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1613;--card:#17231e;--ink:#eaf2ee;--line:#31443b;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0e1613;--card:#17231e;--ink:#eaf2ee;--line:#31443b;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 Inter,system-ui,sans-serif}
+header{background:var(--brand);color:#fff;padding:12px 16px;position:sticky;top:env(safe-area-inset-top,0px);z-index:2}
+header b{font:700 1.5rem 'Space Grotesk',system-ui,sans-serif}header small{display:block;opacity:.8}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+nav{display:flex;gap:6px;overflow-x:auto;margin-top:10px}
+main{max-width:920px;margin:auto;padding:14px 16px}
+button,input{font:600 1rem Inter,system-ui,sans-serif;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:9px 14px;min-height:46px}
+button{cursor:pointer;white-space:nowrap}button.on{background:var(--gold);border-color:var(--gold);color:#14201b}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input{width:100%;min-width:0;font-weight:400}input[type=number]{width:96px}input[type=file]{width:auto;max-width:100%}
+.r{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}
+.g{flex:1;min-width:130px}.low{border:2px solid var(--bad)}.off{opacity:.55}h2{font:700 1.2rem 'Space Grotesk',system-ui,sans-serif;margin:20px 0 6px}
+.floor{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.t{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:92px;white-space:normal;border-width:2px}
+.t b{font-size:1.5rem}.t small{font-weight:400}.t.run{background:var(--gold);border-color:var(--gold);color:#14201b}.t.bill{background:var(--bad);border-color:var(--bad);color:#fff}
+.cols{display:grid;gap:0 16px}@media(min-width:760px){.cols{grid-template-columns:1.3fr 1fr;align-items:start}}.cols>div{min-width:0}
+.big{width:100%;margin-top:8px}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--bad);color:#fff;padding:12px;border-radius:10px;z-index:5}
+select{font:400 1rem Inter,system-ui,sans-serif;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:9px;min-height:46px;max-width:100%}#toast.good{background:var(--brand)}.jump{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:100%;margin-top:10px;box-shadow:0 2px 10px #0004}@media(min-width:760px){.jump{display:none}}#side{scroll-margin-top:140px}@media(min-width:760px){#side{position:sticky;top:136px;max-height:calc(100vh - 146px);overflow-y:auto}}.qr{width:min(300px,100%);border-radius:10px;background:#fff}header.cut{background:var(--bad)}
+.cats{flex-wrap:nowrap;overflow-x:auto}@media(min-width:760px){.cats{flex-wrap:wrap}}main{max-width:1180px!important}
+.menu{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin-top:10px}@media(min-width:760px){.menu{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
+.c{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}.c.has{border:2px solid var(--gold)}
+.ph{border:0;border-radius:0;padding:0;aspect-ratio:4/3;width:100%;min-height:0;background:#dfe9e4 center/cover;color:#0f4c3a;font:700 1.9rem 'Space Grotesk',system-ui,sans-serif;position:relative}
+.ph em{position:absolute;right:6px;top:6px;background:#0f4c3a;color:#fff;font:600 .85rem Inter,sans-serif;padding:2px 7px;border-radius:7px}
+.nm{padding:7px 8px 0;font-size:.92rem;line-height:1.25;flex:1;overflow-wrap:anywhere}.ct{display:flex;align-items:center;gap:4px;padding:7px 8px 8px}.ct button{min-height:40px;padding:4px 0;flex:1;min-width:0}.ct b{min-width:20px;text-align:center}
+.c.off .ph{filter:grayscale(1)}.thumb{width:46px;height:46px;border-radius:8px;object-fit:cover}label.f{border:1px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer;min-height:46px}label.f input{display:none}.t.hold{border-style:dashed;border-color:var(--gold)}
+form[data-g]{display:grid;gap:12px;max-width:440px;margin:20px 0}form[data-g] p,form[data-g] h2{margin:0}
+</style>
+</head><body>
+<header><div class="top"><div><b>Amulya OS</b><small id="state">Data jud raha hai…</small></div></div><nav id="nav"></nav></header>
+<main id="v"></main><div id="toast" role="status" hidden></div>
+<script>
+function fresh(){
+ const items=[];let id=1;
+ [['Chinese',60],['Continental',10],['Beverages',10]].forEach(([c,n])=>{for(let i=1;i<=n;i++)items.push({id:String(id++),n:id,cat:c,name:c+' Item '+i,price:100,cost:0,on:true})});
+ return{name:'Amulya',address:'',gstin:'',gst:0,pays:['UPI','Cash'],cats:['Chinese','Continental','Beverages'],items,
+ types:[{name:'Table',com:0},{name:'Room',com:0},{name:'Takeaway',com:0},{name:'Swiggy',com:0},{name:'Zomato',com:0}],
+ tables:Array.from({length:20},(_,i)=>String(i+1)),rooms:['101','102','103','104','105','106'],
+ stock:[],waste:[],orders:[],nid:1000,no:1};
+}
+let S={...fresh(),items:[]},last={},ready=0,pc=null,qrFor='staff',set={},armed='',dirty=false;
+let cur=null,carts={},notes={},move=false,tab='Tables',cat='*',find='',span='60 min',role='owner',type='Table',place='',range='Aaj',sec='Menu items';
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const rs=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const b=(t,a,on)=>`<button data-a="${esc(a)}" class="${on?'on':''}">${esc(t)}</button>`;
+const inp=(v,c,type='text',ph='')=>`<input type="${type}" value="${esc(v)}" data-c="${c}" placeholder="${ph}" aria-label="${ph||c}" ${type=='number'?'min="0" step="any"':''}>`;
+const row=(h,c='')=>`<div class="r ${c}">${h}</div>`;
+const sub=o=>o.lines.reduce((s,l)=>s+l.q*l.price,0);
+const less=o=>Math.min(sub(o),o.discP?sub(o)*Math.min(100,+o.disc||0)/100:+o.disc||0);
+const svc=o=>(sub(o)-less(o))*(+o.svc||0)/100;
+const net=o=>sub(o)-less(o)+svc(o);
+const total=o=>Math.round(net(o)*(1+(+o.gst||0)/100));
+const held=o=>(o.hold||[]).reduce((s,h)=>{const i=S.items.find(i=>i.id==h.id);return s+(i?i.price*h.q:0)},0);
+const boss=()=>role=='owner';
+const isOpen=o=>o.status=='open';
+const tableLike=t=>t=='Table'||t=='Room';
+const ticket=()=>!cur?null:cur.id?S.orders.find(o=>o.id==cur.id&&(isOpen(o)||cur.edit)):tableLike(cur.type)?S.orders.find(o=>isOpen(o)&&o.type==cur.type&&o.place==cur.place):null;
+const ckey=()=>cur.id||cur.type+' '+(cur.place||'');
+const cartNow=()=>carts[ckey()]||(carts[ckey()]={});
+const mins=t=>Math.max(0,Math.round((Date.now()-t)/60000));
+const text=o=>o.lines.map(l=>l.q+'× '+esc(l.name)).join(', ');
+const where=o=>esc(o.type+(o.place?' '+o.place:''));
+const toast=(m,good)=>{const t=$('toast');t.className=good?'good':'';t.textContent=m;t.hidden=false;clearTimeout(t.h);t.h=setTimeout(()=>t.hidden=true,3500)};
+const COLS=['items','orders','stock','waste'];
+const CONF=['name','address','gstin','gst','pays','cats','types','tables','rooms'];
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function docs(){const m={};m['config/main']=JSON.stringify(Object.fromEntries(CONF.map(k=>[k,S[k]])));COLS.forEach(c=>S[c].forEach(x=>{if(!x.id)x.id=uid();m[c+'/'+x.id]=JSON.stringify(x)}));return m}
+// Only what changed is sent. The PC refuses a change made on an old copy, so two devices never overwrite each other.
+const K0=new URLSearchParams(location.search).get('k')||'';
+const rev={};let busy=null,later=[],undo={},gen=0;
+let T='',code='';
+const api=(p,o)=>fetch('/api/'+p,{headers:{'x-key':K0,'x-tok':T},...(o!==undefined?{method:'POST',body:JSON.stringify(o)}:{})});
+function put(p,v){const [c,id]=p.split('/');
+ if(c=='config'){if(v)Object.assign(S,JSON.parse(JSON.stringify(v)));return}
+ const i=S[c].findIndex(x=>x.id==id);
+ if(v==null){if(i>=0)S[c].splice(i,1)}else{v=JSON.parse(JSON.stringify(v));if(i>=0)S[c][i]=v;else S[c].push(v)}}
+function tidy(){
+ S.items.sort((a,b)=>S.cats.indexOf(a.cat)-S.cats.indexOf(b.cat)||(a.n||0)-(b.n||0));S.orders.sort((a,b)=>a.t-b.t||a.no-b.no);S.stock.sort((a,b)=>String(a.id).localeCompare(b.id));
+ S.orders.forEach(o=>o.kots=o.kots||[]);if(!['*','★',...S.cats].includes(cat))cat='*'}
+function take(l){let n=0;gen++;l.forEach(({p,v,r})=>{if(r<=(rev[p]||0))return;rev[p]=r;put(p,v);if(v==null){delete last[p];delete rev[p]}else last[p]=null;n++});
+ if(n){tidy();const now=docs();for(const p in last)if(last[p]===null)last[p]=now[p]}return n}
+const diff=()=>{const now=docs();return[...new Set([...Object.keys(last),...Object.keys(now)])].filter(p=>last[p]!==now[p]).map(p=>({p,j:now[p]}))};
+const link=on=>{document.querySelector('header').className=on?'':'cut';$('state').textContent=on?'Juda hua hai':'Computer se connection toota. Wahan Amulya OS khula rakhein.'};
+// resolves true once the PC has the data on its disk
+function save(){return busy||(busy=(async()=>{let ok=true;
+ for(let d;(d=diff()).length;){
+  const un=Object.keys(undo);let q,j;gen++;
+  try{q=await api('save',d.map(({p,j})=>({p,v:j?JSON.parse(j):null,r:rev[p]||0})));j=await q.json()}
+  catch{link(false);await new Promise(r=>setTimeout(r,1500));continue}
+  if(q.ok){const sent=Object.fromEntries(d.map(x=>[x.p,x.j]));
+   j.ok.forEach(({p,v,r})=>{if(v==null){delete rev[p];delete last[p];return}rev[p]=r;last[p]=sent[p];
+    if(p.startsWith('orders/')){const o=S.orders.find(o=>o.id==v.id),w=JSON.parse(sent[p]);if(o&&w.no!=v.no){o.no=v.no;w.no=v.no;last[p]=JSON.stringify(w)}}});un.forEach(k=>delete undo[k])}
+  else{ok=false;Object.entries(undo).forEach(([k,c])=>{carts[k]=c.cart;Object.assign(notes,c.notes)});undo={};
+   toast(q.status==403?(j.locked?'Admin band hai. Password daalkar dobara karein.':'Ye kaam sirf counter se hoga.'):q.status==409?'Isi waqt doosre device se badlav hua. Taaza data aa gaya, dobara karein.':'Save nahi hua, dobara karein.');await load(true)}
+ }
+ take(later);later=[];return ok})().finally(()=>{busy=null;redraw()}))}
+async function load(force){
+ const g=gen,q=await api('state');if(q.status==401){$('state').textContent='Ye link purana hai. Computer par Admin > Phone jodein se QR dobara scan karein.';throw 'key'}
+ const j=await q.json();if(!force&&g!=gen)return load();const mine=force||!ready?[]:diff().map(x=>x.p),has=new Set(j.docs.map(d=>d.p));set=j.set;role=j.role;if(!boss()&&!STAFF.includes(tab))tab='Tables';
+ docs();
+ if(!ready){COLS.forEach(c=>S[c]=[]);last={}}
+ for(const p of new Set([...Object.keys(last),...Object.keys(docs())]))if(!has.has(p)&&(force||rev[p])){put(p,null);delete last[p];delete rev[p]}
+ j.docs.forEach(({p,v,r})=>{if(mine.includes(p)&&r===rev[p])return;rev[p]=r;put(p,v);last[p]=null});
+ tidy();const now=docs();for(const p in last)if(last[p]===null)last[p]=now[p];
+ ready=1;link(true);redraw()}
+function start(){
+ if(!K0){$('state').textContent='Computer par Admin > Phone jodein ka QR scan karein.';return}
+ const es=new EventSource('/api/live?k='+K0);
+ es.onmessage=e=>{const m=JSON.parse(e.data);
+  if(m.hi){(busy?Promise.resolve():load()).then(()=>{if(diff().length)save()}).catch(()=>{});return}
+  if(m.set){set=m.set;redraw();return}
+  if(busy)later.push(...m.ch);else if(take(m.ch))redraw()};
+ es.onerror=()=>{if(ready)link(false);else load().catch(()=>{});if(es.readyState==2)setTimeout(()=>location.reload(),4000)};
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ready&&!busy)load().catch(()=>{})});
+}
+const STAFF=['Tables','Order','Kitchen'];
+async function getPc(){try{pc=await(await api('pc')).json()}catch{pc={remote:true}}redraw()}
+function redraw(){const a=document.activeElement;if(a&&a.tagName=='INPUT'&&$('v').contains(a)){dirty=true;return}dirty=false;draw()}
+function file(name,data){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}
+const inRange=t=>range=='Sab'||(range=='Aaj'?new Date(t).toDateString()==new Date().toDateString():Date.now()-t<7*864e5);
+function group(list,key,val){const m={};list.forEach(x=>m[key(x)]=(m[key(x)]||0)+val(x));return Object.entries(m).sort((a,b)=>b[1]-a[1])}
+const table=(rows,f=rs)=>rows.map(([k,v])=>row(`<span class="g">${esc(k)}</span><b>${f(v)}</b>`)).join('')||row('Abhi koi data nahi');
+
+function grid(){
+ const cart=cartNow(),q=find.trim().toLowerCase();
+ return S.items.filter(i=>q?i.name.toLowerCase().includes(q):cat=='*'||(cat=='★'?i.fav:i.cat==cat)).map(i=>`<div class="c ${i.on?'':'off'} ${cart[i.id]?'has':''}"><button class="ph" ${i.on?`data-a="add|${i.id}"`:'disabled'} aria-label="${esc(i.name)} jodein" ${/^data:image\/jpeg;base64,[\w+/=]+$/.test(i.img||'')?`style="background-image:url(${i.img})"`:''}>${i.img?'':esc(i.name.trim().charAt(0).toUpperCase())}<em>${rs(i.price)}</em></button><span class="nm">${esc(i.name)}</span><span class="ct">${i.on?(cart[i.id]?b('−','sub|'+i.id)+`<b>${cart[i.id]}</b>`:'')+b('+','add|'+i.id):''}${cart[i.id]?'':b(i.on?'On':'Off','tog|'+i.id,i.on)}</span></div>`).join('')||row('Koi item nahi mila.')}
+const V={
+Tables(){
+ const tile=(type,p)=>{const o=S.orders.find(o=>isOpen(o)&&o.type==type&&o.place==p);return `<button class="t ${o?(o.billed?'bill':o.lines.length?'run':'hold'):''}" data-a="${esc('open|'+type+'|'+p)}"><b>${esc(p)}</b><small>${o?(o.lines.length?rs(total(o)):'Hold '+rs(held(o)))+'<br>'+mins(o.t)+' min':'Khaali'}</small></button>`};
+ const others=S.orders.filter(o=>isOpen(o)&&!tableLike(o.type));
+ return '<h2>Parcel aur delivery</h2>'+row(S.types.filter(t=>!tableLike(t.name)).map(t=>b('+ '+t.name,'new|'+t.name)).join(''))+
+ others.map(o=>row(`<span class="g"><b>#${o.no} ${esc(o.type)}</b>${o.cust?' · '+esc(o.cust):''}<br>${o.lines.length?rs(total(o)):'Hold '+rs(held(o))} · ${mins(o.t)} min</span>${b('Kholein','openid|'+o.id,true)}`)).join('')+
+ `<h2>Tables</h2><div class="floor">${S.tables.map(p=>tile('Table',p)).join('')}</div><h2>Rooms</h2><div class="floor">${S.rooms.map(p=>tile('Room',p)).join('')}</div>`+
+ (boss()?row('<span class="g"><input id="ntab" placeholder="Naya table, jaise 21 ya G1" aria-label="Naya table"></span>'+b('+ Table jodein','addtable')):'')+row('Peela: order chal raha hai. Dashed: hold par hai, kitchen ko nahi gaya. Laal: bill ban gaya, payment baaki.');
+},
+Order(){
+ if(!cur)return row('Pehle table chunein.')+b('Tables kholein','tab|Tables',true);
+ const o=ticket(),cart=cartNow(),name=o?where(o):esc(cur.type+' '+(cur.place||''));
+ const run=S.orders.filter(x=>isOpen(x)&&x!==o);
+ const menu=(run.length&&!cur.edit?row('Chal rahe orders'+run.map(x=>b(x.type+(x.place?' '+x.place:' #'+x.no)+' · '+rs(x.lines.length?total(x):held(x)),'openid|'+x.id)).join(''),'cats'):'')+row([['*','Sab'],['★','★ Favourite'],...S.cats.map(c=>[c,c])].map(([k,n])=>b(n,'cat|'+k,k==cat)).join(''),'cats')+`<input id="q" value="${esc(find)}" placeholder="Poore menu mein item dhundein" aria-label="Item dhundein"><div class="menu" id="grid">${grid()}</div>`;
+ const L=lines();
+ let side=`<h2>${name}${o?' · #'+o.no:''}</h2>`;
+ const n=L.reduce((s,l)=>s+l.q,0);
+ if(cur.edit&&!o)return row('Ye bill nahi mila.');
+ if(cur.edit)side=`<h2>Bill #${o.no} badal rahe hain · ${name}</h2>`;
+ if(L.length)side+=L.map(l=>row(`<span class="g">${l.q} × ${esc(l.name)}${cur.edit?'':`<input data-c="note|${l.id}" value="${esc(notes[ckey()+l.id]||'')}" placeholder="Note: kam teekha" aria-label="Note">`}</span><b>${rs(l.q*l.price)}</b>${b('−','sub|'+l.id)}`)).join('')+
+  (cur.edit?row(b('Ye item bill mein jodein','send',true)):row(b('KOT bhejein','send',true).replace('<button','<button style="flex:1"')+b('Hold par rakhein','hold')));
+ const mine=boss();
+ if(o&&o.lines.length){
+  side+=(cur.edit?'':'<h2>Kitchen ko bheja gaya</h2>')+o.lines.map((l,i)=>row(`<span class="g">${l.q} × ${esc(l.name)}</span><b>${rs(l.q*l.price)}</b>${mine?b('1 hatayein','void|'+i):''}`)).join('')+
+  (mine?row(`<span class="g">Discount</span>${inp(o.disc||0,'disc','number','Discount')}${b('₹','discp|0',!o.discP)}${b('%','discp|1',o.discP)}`)+
+  row(`<span class="g">Service charge %</span>${inp(o.svc||0,'svc','number','Service charge')}`):'')+
+  row(`<span class="g">Customer naam / phone</span><span class="g">${inp(o.cust||'','cust','text','Zaroori nahi')}</span>`)+
+  row(`<span class="g">Subtotal ${rs(sub(o))}${less(o)?'<br>Discount −'+rs(less(o)):''}${svc(o)?'<br>Service charge '+rs(svc(o)):''}${+o.gst?'<br>GST '+o.gst+'% '+rs(net(o)*o.gst/100):''}</span><b style="font-size:1.4rem">Total ${rs(total(o))}</b>`)}
+ if(cur.edit)return `<div class="cols"><div>${menu}</div><div id="side">${side}${row(b('Badlav poora hua','editdone',true)+b('Bill print','print|'+o.id))}${row('Payment'+[...S.pays,'Pending'].map(p=>b(p,'paid|'+o.id+'|'+p,o.pay==p)).join(''))}</div></div>`;
+ if((o&&o.lines.length)||(mine&&L.length))side+=row(b('Bill print karein','print',true)+(mine?[...S.pays.map(p=>b(p+' mila','settle|'+p)),b('Payment pending','settle|Pending')].join(''):''))+(mine&&L.length?row('Bill ya payment dabane par naye items ka KOT apne aap kitchen ko chala jayega.'):'')+(mine?'':row('Payment aur bill mein badlav counter par hoga.'));
+ if(o){side+=row(b(move?'Naya table ya room neeche chunein':'Table badlein','move')+(mine?b('Order cancel','cancel|'+o.id):''));
+  if(move)side+=row([...S.tables.map(p=>['Table',p]),...S.rooms.map(p=>['Room',p])].filter(([t,p])=>!S.orders.some(x=>isOpen(x)&&x.type==t&&x.place==p)).map(([t,p])=>b(t+' '+p,'moveto|'+t+'|'+p)).join(''));
+ }else if(!L.length)side+=row('Menu se item chunein.');
+ return `<div class="cols"><div>${menu}</div><div id="side">${side}</div></div>`+(n?`<button class="jump on" data-a="jump">${n} item · ${rs(L.reduce((s,l)=>s+l.q*l.price,0))} · Order dekhein ↓</button>`:'');
+},
+Kitchen(){
+ return S.orders.filter(o=>o.status!='cancel').flatMap(o=>(o.kots||[]).map((k,i)=>({o,k,i}))).filter(x=>!x.k.done).sort((a,z)=>a.k.t-z.k.t)
+ .map(({o,k,i})=>row(`<span class="g"><b>${where(o)} · KOT ${o.no}-${i+1}</b> · ${mins(k.t)} min<br>${k.lines.map(l=>l.q+'× '+esc(l.name)+(l.note?' ('+esc(l.note)+')':'')).join('<br>')}</span>${b('KOT print','kot|'+o.id+'|'+i)+b('Ready','ready|'+o.id+'|'+i,true)}`)).join('')||row('Koi KOT pending nahi.');
+},
+Bills(){
+ const one=o=>row(`<span class="g"><b>#${o.no} · ${where(o)}</b> ${new Date(o.t).toLocaleString('en-IN')}<br>${text(o)}<br><b>${rs(total(o))}</b> · ${o.status=='cancel'?'Cancelled':esc(o.pay)}${o.cust?' · '+esc(o.cust):''}${o.edits?'<br>Bill '+o.edits.length+' baar badla. Pehle '+rs(o.edits[0].was)+' tha.':''}</span>${o.status=='cancel'?'':(o.pay=='Pending'?S.pays.map(p=>b(p+' mila','paid|'+o.id+'|'+p)).join(''):'')+b('Edit','edit|'+o.id)+b('Print','print|'+o.id)+b('Cancel','cancel|'+o.id)}`);
+ const all=S.orders.filter(o=>!isOpen(o)).reverse(),p=all.filter(o=>o.pay=='Pending'&&o.status!='cancel');
+ const ok=o=>span=='Sab'||(span=='Aaj'?new Date(o.end||o.t).toDateString()==new Date().toDateString():Date.now()-(o.end||o.t)<36e5);
+ return '<h2>Pending payment: '+rs(p.reduce((s,o)=>s+total(o),0))+'</h2>'+p.map(one).join('')+'<h2>Band ho chuke bills</h2>'+row(['60 min','Aaj','Sab'].map(x=>b(x=='60 min'?'Pichhle 60 minute':x,'span|'+x,x==span)).join(''))+(all.filter(o=>!p.includes(o)&&ok(o)).slice(0,150).map(one).join('')||row('Is samay mein koi bill nahi.'));
+},
+Admin(){
+ if(code)return `<form data-g="code"><h2>Ye recovery code likh lein</h2><p style="font:700 2.2rem 'Space Grotesk',sans-serif;letter-spacing:.08em">${esc(code)}</p><p>Password bhoolne par computer par isi code se Admin khulega. Ye dobara nahi dikhega.</p><button class="on">Likh liya</button></form>`;
+ if(set.lock&&!T)return '<form data-g="unlock"><h2>Admin ka password daalein</h2><input id="p1" type="password" autocomplete="off" placeholder="Password" aria-label="Password"><button class="on">Admin kholein</button><p>Password bhool gaye? Computer par yahan apna 8 ank ka recovery code daalein.</p></form>';
+ const P={};
+ const ac=S.cats.includes(cat)?cat:S.cats[0];
+ P['Menu items']=row(S.cats.map(c=>b(c,'cat|'+c,c==ac)).join(''))+row('Har item: photo, naam, bechne ka rate, lagat (cost). ★ dabane se item Favourite mein aata hai.')+
+ S.items.filter(i=>i.cat==ac).map(i=>row(`${i.img?`<img class="thumb" src="${esc(i.img)}" alt="">`:''}<label class="f">Photo<input type="file" accept="image/*" data-c="photo|${i.id}"></label>${b('★','fav|'+i.id,i.fav)}<span class="g">${inp(i.name,'i|'+i.id+'|name','text','Naam')}</span>${inp(i.price,'i|'+i.id+'|price','number','Rate')}${inp(i.cost,'i|'+i.id+'|cost','number','Lagat')}${b('Hatao','delitem|'+i.id)}`)).join('')+row(b('+ Naya item','newitem'));
+ P['Categories']=S.cats.map((c,i)=>row(`<span class="g">${inp(c,'catname|'+i,'text','Category')}</span>${b('Hatao','delcat|'+i)}`)).join('')+row(`<span class="g"><input id="nc" placeholder="Category ka naam"></span>${b('Jodo','newcat')}`);
+ P['Payment']=row('Bill band karte waqt ye button dikhenge. Pending hamesha rehta hai.')+S.pays.map((p,i)=>row(`<span class="g">${esc(p)}</span>${S.pays.length>1?b('Hatao','delpay|'+i):''}`)).join('')+row(`<span class="g"><input id="np" placeholder="Jaise PhonePe, Google Pay, Card" aria-label="Naya payment"></span>${b('Jodo','newpay')}`);
+ P['Order types']=row('Naam ke saamne commission % likhein')+S.types.map((t,i)=>row(`<span class="g">${esc(t.name)}</span>${inp(t.com,'com|'+i,'number','Commission %')}`)).join('')+row(`<span class="g"><input id="nt" placeholder="Naya order type"></span>${b('Jodo','newtype')}`);
+ P['Tables aur rooms']=row('Numbers comma se alag likhein')+row('Tables'+inp(S.tables.join(', '),'list|tables'))+row('Rooms'+inp(S.rooms.join(', '),'list|rooms'));
+ P['Restaurant aur backup']=row('Bill par naam'+inp(S.name||'Amulya','name'))+row('Address'+inp(S.address||'','conf|address'))+row('GSTIN (agar hai)'+inp(S.gstin||'','conf|gstin'))+row('GST %'+inp(S.gst||0,'conf|gst','number','GST'))+row(b('Backup download karein','backup')+'<label>Backup wapas laayein <input type="file" accept=".json" data-c="restore"></label>');
+ P['Password']=row(set.lock?'Admin par password laga hua hai. Admin kholne par har baar password lagega. Baaki app bina password ke chalta hai.':'Abhi Admin bina password ke khulta hai. Chahein to yahan password laga dein. Baaki app waise hi khulega.')+`<form data-g="setpass"><input id="p1" type="password" autocomplete="new-password" placeholder="Naya password, kam se kam 4 akshar" aria-label="Naya password"><input id="p2" type="password" autocomplete="new-password" placeholder="Wahi password dobara" aria-label="Password dobara"><button class="on">${set.lock?'Password badlein':'Password lagayein'}</button></form>`+(set.lock?row(b('Password hatayein','nopass')):'');
+ const wait=row('Ruk jaiye…'),far=row('Ye setting sirf computer wale Amulya OS mein khulti hai.');
+ P['Phone jodein']=!pc?wait:pc.remote?far:(pc.links.length?row('1. Phone ko usi Wi-Fi se jodein jisse ye computer juda hai.<br>2. Phone ke camera se neeche wala QR scan karein aur link kholein.<br>3. Browser ke menu mein "Add to Home screen" dabayein. Phone par Amulya OS ka icon ban jayega.')+row('Ye phone kiska hai?'+b('Staff / waiter','qr|staff',qrFor=='staff')+b('Malik / counter','qr|owner',qrFor=='owner'))+row(qrFor=='staff'?'<b>Staff QR:</b> order lena, KOT, kitchen, bill print aur item on/off. Item kam karna, discount, payment, cancel, purane bill aur report nahi khulte.':'<b>Malik QR:</b> sab kuch khulta hai. Ise staff ko na dikhayein.')+pc.links.map((l,i)=>(i?row('Upar wala na chale to ye scan karein:'):'')+`<p><img class="qr" src="${l[qrFor]}" alt="Phone jodne ka QR"><br>${esc(l.t)}</p>`).join('')+row('Phone tabhi chalega jab is computer par Amulya OS khula ho. Sab devices ka data ek hi rehta hai. ')+row(b('Sab phone hatayein, naya QR banayein','newkey')):row('Computer kisi Wi-Fi ya network se juda nahi hai. Pehle Wi-Fi jodein.')+b('Dobara dekhein','pc'));
+ P['Printer']=!pc?wait:pc.remote?far:row(`<span class="g">Bill aur KOT ka printer</span><select data-c="pset|printer" aria-label="Printer"><option value="">Har baar poochein</option>${pc.printers.map(p=>`<option value="${esc(p.name)}" ${p.name==set.printer?'selected':''}>${esc(p.label)}</option>`).join('')}</select>`)+row(`<span class="g">Kagaz ki chaudai</span><select data-c="pset|paper" aria-label="Kagaz">${[80,58].map(n=>`<option ${n==set.paper?'selected':''} value="${n}">${n} mm</option>`).join('')}</select>`)+row(`<span class="g">KOT bhejte hi apne aap print ho</span>${b(set.autoKot?'On':'Off','autokot',set.autoKot)}`)+row(b('Test print','testprint',true))+row('Phone se dabaya gaya print bhi isi computer ke printer par nikalta hai.');
+ return row(Object.keys(P).map(k=>b(k,'sec|'+k,k==sec)).join(''))+`<h2>${sec}</h2>`+P[sec];
+},
+Inventory(){
+ return row('Har samaan: naam, stock, kam se kam stock, kharid rate, is kram mein. Stock haath se badlein.')+
+ S.stock.map((s,i)=>row(`<span class="g">${inp(s.name,'s|'+i+'|name','text','Samaan')}</span>${inp(s.qty,'s|'+i+'|qty','number','Stock')}${inp(s.min,'s|'+i+'|min','number','Minimum')}${inp(s.rate,'s|'+i+'|rate','number','Rate')}${b('1 kharab','waste|'+i)}${b('Hatao','delstock|'+i)}${s.qty<=s.min?'<b>Stock kam hai</b>':''}`,s.qty<=s.min?'low':'')).join('')+row(b('+ Naya samaan','newstock'));
+},
+Report(){
+ const o=live(),sum=f=>o.filter(f).reduce((s,x)=>s+total(x),0);
+ return ranges()+table([['Total sale',sum(()=>true)],...[...new Set([...S.pays,...o.map(x=>x.pay)])].filter(p=>p&&p!='Pending').map(p=>[p,sum(x=>x.pay==p)]),['Pending',sum(x=>x.pay=='Pending')]])+row(`<span class="g">Orders</span><b>${o.length}</b>`)+'<h2>Order type ke hisaab se</h2>'+table(group(o,x=>x.type,total));
+},
+Analytics(){
+ const o=live(),L=o.flatMap(x=>x.lines),sale=o.reduce((s,x)=>s+total(x),0);
+ const com=o.reduce((s,x)=>s+total(x)*(x.com||0)/100,0),cost=L.reduce((s,l)=>s+l.q*l.cost,0),waste=S.waste.filter(w=>inRange(w.t)).reduce((s,w)=>s+w.amt,0);
+ const q=group(L,l=>l.name,l=>l.q),sold=new Set(L.map(l=>l.id)),none=S.items.filter(i=>!sold.has(i.id));
+ const miss=L.some(l=>!l.cost);
+ return ranges()+table([['Sale',sale],['GST (sarkar ka)',o.reduce((s,x)=>s+total(x)-net(x),0)],['Discount diya',o.reduce((s,x)=>s+less(x),0)],['Saaman ki lagat',cost],['Commission',com],['Kharab samaan',waste],[o.reduce((s,x)=>s+net(x),0)-cost-com-waste<0?'Nuksaan':'Andaazan munafa',o.reduce((s,x)=>s+net(x),0)-cost-com-waste]])+
+ (miss?row('Kuch items ki lagat 0 hai, isliye munafa asli se zyada dikh sakta hai.'):'')+
+ '<h2>Sabse zyada bike</h2>'+table(q.slice(0,5),v=>v+' plate')+'<h2>Sabse kam bike</h2>'+table(q.slice(5).slice(-5),v=>v+' plate')+
+ '<h2>Category ki sale</h2>'+table(group(L,l=>l.cat,l=>l.q*l.price))+
+ '<h2>Bheed ka time (orders)</h2>'+table(group(o,x=>new Date(x.t).getHours()+':00 baje',()=>1),v=>v)+
+ `<h2>Bilkul nahi bike (${none.length})</h2>`+row(none.map(i=>esc(i.name)).join(', ')||'Sab kuch bika');
+}};
+const mark=o=>{const e=o.edits||(o.edits=[]);if(!e.length||Date.now()-e[e.length-1].t>6e5)e.push({t:Date.now(),was:total(o)})};
+const live=()=>S.orders.filter(o=>o.status=='settled'&&inRange(o.t));
+const ranges=()=>row(['Aaj','7 din','Sab'].map(r=>b(r,'range|'+r,r==range)).join(''));
+const lines=()=>!cur?[]:Object.entries(cartNow()).map(([id,q])=>{const i=S.items.find(i=>i.id==id);return i&&i.on&&q>0?{id:i.id,name:i.name,cat:i.cat,price:+i.price,cost:+i.cost,q,note:notes[ckey()+i.id]||''}:null}).filter(Boolean);
+function slip(o,k){
+ const K=k!=null,L=K?o.kots[k].lines:o.lines,tax=total(o)-Math.round(net(o));
+ const body=L.map(l=>K?`<tr><td><b>${l.q} ×</b></td><td><b>${esc(l.name)}</b>${l.note?'<br>* '+esc(l.note):''}</td></tr>`:`<tr><td>${esc(l.name)}<br>${l.q} × ${rs(l.price)}</td><td align=right>${rs(l.q*l.price)}</td></tr>`).join('');
+ const foot=K?'':`Subtotal ${rs(sub(o))}<br>`+(less(o)?`Discount${o.discP?' '+o.disc+'%':''} -${rs(less(o))}<br>`:'')+(svc(o)?`Service charge ${o.svc}% ${rs(svc(o))}<br>`:'')+(+o.gst?`CGST ${o.gst/2}% ₹${(net(o)*o.gst/200).toFixed(2)}<br>SGST ${o.gst/2}% ₹${(net(o)*o.gst/200).toFixed(2)}<br>`:'')+`<h3>Total ${rs(total(o))}</h3>${o.pay?'Payment: '+esc(o.pay):''}<p align=center>Dhanyavaad, phir aaiye</p>`;
+ const head=K?`<h2 align=center>KOT ${o.no}-${k+1}</h2>`:`<h2 align=center>${esc(S.name)}</h2><p align=center>${esc(S.address||'')}${S.gstin?'<br>GSTIN: '+esc(S.gstin):''}</p>Bill No. ${o.no}<br>`;
+ return printOut((K?'KOT ':'Bill ')+o.no,`${head}<b>${where(o)}</b><br>${new Date(K?o.kots[k].t:o.t).toLocaleString('en-IN')}<hr><table>${body}</table><hr>${foot}`);
+}
+async function printOut(title,h){
+ toast('Computer par print bhej rahe hain…',1);
+ try{const r=await(await api('print',{title,html:`<!doctype html><meta charset=utf-8><meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline'"><title>${esc(title)}</title><style>@page{margin:0}body{font:${set.paper==58?12:14}px monospace;width:${set.paper==58?48:72}mm;margin:0 auto;padding:3mm 0;color:#000;background:#fff;overflow-wrap:anywhere}table{width:100%}td{vertical-align:top}h2,h3,p{margin:6px 0}</style>${h}`})).json();
+  if(r.ok)toast('Print ho gaya.',1);else toast(/cancel/i.test(r.why||'')?'Print cancel kiya gaya.':'Print nahi hua. Admin > Printer mein printer check karein.')}
+ catch{toast('Print nahi hua. Computer se connection nahi hai.')}
+}
+document.addEventListener('submit',async e=>{e.preventDefault();const g=e.target.dataset.g,v=i=>$(i).value;
+ if(g=='code'){code='';draw();return}
+ try{
+  if(g=='setpass'){if(v('p1').length<4)return toast('Password kam se kam 4 akshar ka rakhein.');if(v('p1')!=v('p2'))return toast('Dono password alag hain.');
+   const q=await api('setpass',{pw:v('p1')}),j=await q.json();if(!q.ok)return toast('Password set nahi hua.');T=j.tok;code=j.code;set.lock=true;draw();return}
+  const q=await api('unlock',{pw:v('p1')}),j=await q.json();
+  if(!q.ok){$('p1').value='';return toast(q.status==429?'5 baar galat password. 30 second rukein.':'Password galat hai.')}
+  if(j.reset){set.lock=false;sec='Password';toast('Purana password hat gaya. Naya laga lein.',1)}else T=j.tok;document.activeElement.blur();draw()
+ }catch{toast('Computer se connection nahi hai.')}});
+// Admin locks itself again as soon as it is left, once its changes are saved
+function shutAdmin(){if(!T)return;const t=T;save().finally(()=>{if(tab!='Admin'&&T==t){api('lock',{}).catch(()=>{});T=''}})}
+function draw(){
+ const nx=$('nav').scrollLeft;$('nav').innerHTML=Object.keys(V).filter(t=>boss()||STAFF.includes(t)).map(t=>b(t=='Admin'?'⚙ Admin':t,'tab|'+t,t==tab)).join('');$('nav').scrollLeft=nx;
+ const keep=[...document.querySelectorAll('#side,.cats,#nav')].map(e=>[e.id?'#'+e.id:'.cats',e.id?0:[...document.querySelectorAll('.cats')].indexOf(e),e.scrollTop,e.scrollLeft]);
+ $('v').innerHTML=ready?(S.items.length?'':row(b('Shuru ka menu banayein (80 items)','seed',true)))+V[tab]():'<p>Data load ho raha hai…</p>';
+ keep.forEach(([q,n,t,l])=>{const e=document.querySelectorAll(q)[n];if(e){e.scrollTop=t;e.scrollLeft=l}});
+}
+document.addEventListener('click',e=>{
+ const el=e.target.closest('[data-a]');if(!el||!ready)return;
+ if(/^(cancel|delcat|delitem|delstock|delpay)\||^(newkey|nopass)$/.test(el.dataset.a)&&armed!=el.dataset.a){armed=el.dataset.a;el.textContent='Pakka? Dobara dabayein';return}
+ armed='';if(el.dataset.a=='jump')return $('side').scrollIntoView();
+ const [a,x,y]=el.dataset.a.split('|');
+ const item=()=>S.items.find(i=>i.id==x),ord=()=>S.orders.find(o=>o.id==x);
+ if(a=='tab'){tab=x;move=false;if(x!='Admin'){code='';shutAdmin()}}
+ if(a=='nopass'){api('setpass',{pw:''}).then(q=>{if(!q.ok)throw 0;T='';set.lock=false;toast('Password hat gaya.',1);draw()}).catch(()=>toast('Password nahi hata.'));return}
+ const go=c=>{cur=c;tab='Order';move=false;find='';cat='*';scrollTo(0,0);const o=ticket();if(o&&o.hold&&!Object.values(cartNow()).some(q=>q))o.hold.forEach(h=>{cartNow()[h.id]=h.q;notes[ckey()+h.id]=h.note||''})};
+ if(a=='open')go({type:x,place:y});
+ if(a=='new')go({type:x,place:''});
+ if(a=='openid'){const o=S.orders.find(o=>o.id==x);go(tableLike(o.type)?{type:o.type,place:o.place}:{id:o.id,type:o.type,place:o.place})}
+ if(a=='edit'){const o=ord();carts[o.id]={};go({id:o.id,type:o.type,place:o.place,edit:true});scrollTo(0,0)}
+ if(a=='editdone'){if(lines().length)return toast('Chune hue naye item pehle bill mein jodein.');cur=null;tab='Bills'}
+ const t=ticket();if(cur&&cur.edit&&t&&['void','send','discp'].includes(a))mark(t);
+ if(a=='move')move=!move;
+ if(a=='moveto'&&t){const k=ckey(),c=carts[k];delete carts[k];if(c){carts[tableLike(x)?x+' '+y:k]=c;Object.keys(c).forEach(i=>{notes[x+' '+y+i]=notes[k+i];delete notes[k+i]})}t.type=x;t.place=y;cur={type:x,place:y};move=false}
+ if(a=='void'&&t){const l=t.lines[x];t.voids=[...(t.voids||[]),{t:Date.now(),name:l.name}];if(--l.q<=0)t.lines.splice(x,1);
+  for(const k of t.kots){const m=!k.done&&k.lines.find(z=>z.id==l.id&&z.q>0);if(m){m.q--;k.lines=k.lines.filter(z=>z.q>0);break}}}
+ if(a=='discp'&&t)t.discP=x=='1';
+ // turns the chosen items into a KOT on the running order, or adds them to a closed bill
+ const commit=()=>{const L=lines();let o=ticket();if(!L.length)return o;const k=ckey(),sent={};L.forEach(l=>sent[k+l.id]=l.note);
+  if(!o){o=blank();S.orders.push(o)}
+  if(!cur.edit)o.kots.push({t:Date.now(),done:false,lines:L.map(l=>({id:l.id,name:l.name,q:l.q,note:l.note}))});
+  L.forEach(l=>{const m=o.lines.find(z=>z.id==l.id&&z.price==l.price);if(m)m.q+=l.q;else{const{note,...c}=l;o.lines.push(c)}delete notes[k+l.id]});
+  undo[k]={cart:{...cartNow()},notes:sent};delete carts[k];delete o.hold;o.billed=false;
+  if(!tableLike(o.type)&&!cur.edit)cur={id:o.id,type:o.type,place:''};
+  return o};
+ const blank=()=>({id:uid(),no:S.orders.reduce((m,o)=>Math.max(m,o.no),0)+1,t:Date.now(),type:cur.type,place:cur.place||'',pay:'',status:'open',com:+(S.types.find(z=>z.name==cur.type)||{}).com||0,gst:+S.gst||0,disc:0,svc:0,cust:'',lines:[],kots:[]});
+ // saves first, then prints what the PC really stored
+ const thenPrint=(id,n,bill)=>save().then(async ok=>{const z=S.orders.find(z=>z.id==id);if(!ok||!z)return;if(n!=null){toast('KOT '+z.no+'-'+(n+1)+' kitchen ko gaya.',1);if(set.autoKot)await slip(z,n)}if(bill)await slip(z)});
+ if(a=='settle'&&cur){const fresh=lines().length,o=commit();if(!o||!o.lines.length)return toast('Pehle item chunein.');
+  o.pay=x;o.status='settled';o.end=Date.now();cur=null;tab='Tables';draw();thenPrint(o.id,fresh?o.kots.length-1:null).then(()=>toast('Bill #'+o.no+' band ho gaya.',1));return}
+ if(a=='send'&&cur){if(!lines().length)return;const o=commit();draw();if(cur.edit)save();else thenPrint(o.id,o.kots.length-1);return}
+ if(a=='hold'&&cur){const L=lines(),k=ckey();if(!L.length)return;let o=t;if(!o){o=blank();S.orders.push(o)}
+  o.hold=L.map(l=>({id:l.id,q:l.q,note:l.note}));undo[k]={cart:{...cartNow()},notes:{}};delete carts[k];cur=null;tab='Tables';toast('Order hold par hai. Table dabakar kabhi bhi kholein.',1)}
+ if(a=='cat'){cat=x;find=''}
+ if(a=='sec')sec=x;
+ if(a=='delcat'){const n=S.cats[x];if(S.cats.length<2)return toast('Kam se kam ek category chahiye.');S.items=S.items.filter(i=>i.cat!=n);S.cats.splice(x,1);carts={};cat='*'}
+ if(a=='range')range=x;
+ if(a=='add'){const c=cartNow();c[x]=(c[x]||0)+1}
+ if(a=='sub'){const c=cartNow();if(c[x])c[x]--}
+ if(a=='tog'){item().on=!item().on}
+ if(a=='ready'){S.orders.find(o=>o.id==x).kots[y].done=true}
+ if(a=='paid'){const o=ord();if(o.pay!='Pending'&&o.pay!=y)mark(o);o.pay=y}
+ if(a=='span')span=x;
+ if(a=='qr')qrFor=x;
+ if(a=='fav')item().fav=!item().fav;
+ if(a=='delpay')S.pays.splice(x,1);
+ if(a=='newpay'){const n=$('np').value.replace(/\|/g,'').trim();if(!n||n=='Pending'||S.pays.includes(n))return;S.pays.push(n)}
+ if(a=='addtable'){const n=$('ntab').value.replace(/[|,]/g,'').trim();if(!n)return toast('Table ka number ya naam likhein.');if(S.tables.includes(n))return toast('Ye table pehle se hai.');S.tables.push(n)}
+ if(a=='cancel'){const o=ord();o.status='cancel';(o.kots||[]).forEach(k=>k.done=true);if(tab=='Order'){cur=null;tab='Tables'}}
+ if(a=='kot')return slip(ord(),+y);
+ if(a=='print'){if(x)return slip(ord());const fresh=lines().length,o=commit();if(!o)return;o.billed=true;draw();thenPrint(o.id,fresh?o.kots.length-1:null,true);return}
+ if(a=='sec'&&(x=='Phone jodein'||x=='Printer')||a=='pc'){pc=null;getPc()}
+ if(a=='autokot'){api('set',{autoKot:!set.autoKot}).catch(()=>toast('Save nahi hua.'));return}
+ if(a=='testprint')return printOut('Test',`<h2 align=center>${esc(S.name)}</h2><p align=center>Printer sahi chal raha hai</p>`);
+ if(a=='newkey'){api('newkey',{}).then(r=>r.json()).then(r=>{location.href='/?k='+r.key});return}
+ if(a=='seed'&&!S.items.length)S.items=fresh().items;
+ if(a=='newitem')S.items.push({id:uid(),n:Date.now(),cat:S.cats.includes(cat)?cat:S.cats[0],name:'Naya item',price:100,cost:0,on:true});
+ if(a=='delitem'){S.items=S.items.filter(i=>i.id!=x);}
+ if(a=='newcat'){const n=$('nc').value.replace(/\|/g,'').trim();if(!n||S.cats.includes(n))return;S.cats.push(n);cat=n}
+ if(a=='newtype'){const n=$('nt').value.replace(/\|/g,'').trim();if(!n||S.types.some(t=>t.name==n))return;S.types.push({name:n,com:0})}
+ if(a=='newstock')S.stock.push({name:'',qty:0,min:0,rate:0});
+ if(a=='delstock'){S.stock.splice(x,1)}
+ if(a=='waste'){const s=S.stock[x];if(s.qty<=0)return;const n=Math.min(1,s.qty);s.qty-=n;S.waste.push({t:Date.now(),amt:n*s.rate})}
+ if(a=='backup')return file('amulya-backup.json',JSON.stringify(S,null,1));
+ save();draw();
+});
+document.addEventListener('change',e=>{
+ const el=e.target,c=el.dataset.c;if(!c)return;
+ const [a,x,f]=c.split('|'),val=el.type=='number'?Math.max(0,+el.value||0):el.value;
+ if(a=='restore'){el.files[0].text().then(t=>{const d=JSON.parse(t);if(!d.items||!d.orders)throw 0;if(!ready)throw 0;S={...S,...d};carts={};cat='*';save();draw();toast('Backup aa gaya.',1)}).catch(()=>toast('Ye sahi backup file nahi hai.'));return}
+ if(a=='pset'){api('set',{[x]:val}).catch(()=>toast('Save nahi hua.'));return}
+ if(a=='name')S.name=val;
+ if(a=='conf')S[x]=val;
+ if(a=='note'){notes[ckey()+x]=val;return}
+ if(a=='photo'){const f=el.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const c=document.createElement('canvas'),k=Math.max(280/im.width,210/im.height);c.width=280;c.height=210;c.getContext('2d').drawImage(im,(280-im.width*k)/2,(210-im.height*k)/2,im.width*k,im.height*k);URL.revokeObjectURL(u);const i=S.items.find(i=>i.id==x);if(i){i.img=c.toDataURL('image/jpeg',.72);save();draw()}};im.onerror=()=>toast('Ye photo nahi khuli. JPG ya PNG chunein.');im.src=u;return}
+ if(a=='disc'||a=='cust'||a=='svc'){const t=ticket();if(t){if(cur.edit)mark(t);t[a]=val;save();redraw()}return}
+ if(a=='catname'){const old=S.cats[x],n=val.replace(/\|/g,'').trim();if(n&&!S.cats.includes(n)){S.cats[x]=n;S.items.forEach(i=>{if(i.cat==old)i.cat=n});if(cat==old)cat=n}save();draw();return}
+ if(a=='i')S.items.find(i=>i.id==x)[f]=val;
+ if(a=='s')S.stock[x][f]=val;
+ if(a=='com')S.types[x].com=val;
+ if(a=='list')S[x]=[...new Set(val.split(/[,|]/).map(s=>s.trim()).filter(Boolean))];
+ save();if(a=='s')draw();
+});
+document.addEventListener('input',e=>{if(e.target.id=='q'){find=e.target.value;$('grid').innerHTML=grid()}});
+setInterval(()=>{if(tab=='Tables'||tab=='Kitchen')redraw()},30000);
+document.addEventListener('focusout',()=>setTimeout(()=>{if(dirty)redraw()},300));
+draw();start();
+</script>
+
+</body></html>
