@@ -30,10 +30,11 @@ else{
   if(!app.isPackaged)return;
   const {autoUpdater:u}=require('electron-updater'),log=t=>{try{fs.appendFileSync(path.join(app.getPath('userData'),'update.log'),new Date().toISOString()+' '+t+'\n')}catch{}};
   u.autoDownload=true;u.autoInstallOnAppQuit=true;
-  u.on('update-available',i=>log('available '+i.version));u.on('update-not-available',()=>log('latest'));u.on('error',e=>log('error '+String(e&&e.message||e).slice(0,300)));
-  u.on('update-downloaded',i=>{log('downloaded '+i.version);srv.updateReady(i.version)});
+  let state='',tell=s=>{state=s;srv.updState(s)};
+  u.on('checking-for-update',()=>tell('checking'));u.on('update-available',i=>{log('available '+i.version);tell('downloading '+i.version)});u.on('update-not-available',()=>{log('latest');tell('latest')});u.on('error',e=>{log('error '+String(e&&e.message||e).slice(0,300));tell('error')});
+  u.on('update-downloaded',i=>{log('downloaded '+i.version);tell('ready');srv.updateReady(i.version)});
   srv.install=()=>setTimeout(()=>u.quitAndInstall(true,true),600);
-  const go=()=>u.checkForUpdates().catch(()=>{});setTimeout(go,5000);setInterval(go,2*36e5);
+  const go=()=>/^(checking|downloading|ready)/.test(state)?0:u.checkForUpdates().catch(()=>{});srv.check=go;setTimeout(go,5000);setInterval(go,15*6e4);
  }
  app.whenReady().then(async()=>{
   Menu.setApplicationMenu(Menu.buildFromTemplate([{label:'Amulya OS',submenu:[{role:'reload',label:'Reload'},{role:'togglefullscreen',label:'Full screen'},{role:'zoomIn',label:'Zoom in'},{role:'zoomOut',label:'Zoom out'},{type:'separator'},{role:'quit',label:'Quit'}]},{role:'editMenu'}]));

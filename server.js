@@ -89,8 +89,8 @@ async function start({dir,ui,port=4747,host}){
  let set={};try{set=JSON.parse(fs.readFileSync(sf,'utf8'))}catch{}
  set={key:crypto.randomBytes(12).toString('hex'),staff:crypto.randomBytes(12).toString('hex'),printer:'',printerA4:'',preview:true,autoKot:false,paper:80,...set};
  const keep=()=>writeSafe(sf,JSON.stringify(set));keep();
- const pub=()=>({ver:info.ver,update:info.update,preview:set.preview,printerA4:set.printerA4,printer:set.printer,autoKot:set.autoKot,paper:set.paper,lock:!!set.pass});
- const info={ver:'',update:''};
+ const pub=()=>({ver:info.ver,upd:info.upd,update:info.update,preview:set.preview,printerA4:set.printerA4,printer:set.printer,autoKot:set.autoKot,paper:set.paper,lock:!!set.pass});
+ const info={ver:'',update:'',upd:''};
  const toks=new Set(),newTok=()=>{const t=crypto.randomBytes(18).toString('hex');toks.add(t);return t};let wrong=0,wait=0;
  const hash=p=>{const s=crypto.randomBytes(16).toString('hex');return s+':'+crypto.scryptSync(p,s,32).toString('hex')};
  const same=(p,h)=>{const [s,x]=String(h||'').split(':');return!!x&&crypto.timingSafeEqual(crypto.scryptSync(String(p||''),s,32),Buffer.from(x,'hex'))};
@@ -128,6 +128,7 @@ async function start({dir,ui,port=4747,host}){
    if(a=='save'&&post){const r=store.commit(await body(q),staff,shut);if(r.locked)return send(r,403);if(r.denied)return send(r,403);if(r.bad)return send(r,400);if(r.conflict)return send(r,409);cast({ch:r.ok});return send(r)}
    if(a=='print'&&post){const m=await body(q);return send(await api.print({title:String(m.title||'Bill').slice(0,60),html:String(m.html||''),a4:!!m.a4&&owner},set))}
    if(a=='pdf'&&post&&owner){const m=await body(q),b=await api.pdf(String(m.html||''));s.writeHead(200,{'content-type':'application/pdf','cache-control':'no-store'});return s.end(b)}
+   if(a=='check'&&post&&owner){send({});return api.check()}
    if(a=='update'&&post&&owner){send({});return api.install()}
    if(a=='pc'){if(!local)return send({remote:true});
     const QR=require('qrcode'),l=addresses().map(ip=>`http://${ip}:${srv.address().port}`),qr=t=>QR.toDataURL(t,{width:300,margin:2});
@@ -140,7 +141,7 @@ async function start({dir,ui,port=4747,host}){
  srv.keepAliveTimeout=65000;
  const beat=setInterval(()=>{for(const r of live)r.write(': .\n\n')},20000);
  await new Promise((ok,no)=>{let n=0;srv.on('error',e=>{if(e.code=='EADDRINUSE'&&n++<10)srv.listen(port+n,host||'0.0.0.0');else no(e)});srv.on('listening',ok);srv.listen(port,host||'0.0.0.0')});
- const api={staffUrl:()=>`http://127.0.0.1:${srv.address().port}/?k=${set.staff}`,url:()=>`http://127.0.0.1:${srv.address().port}/?k=${set.key}`,settings:()=>set,print:async()=>({ok:false}),pdf:async()=>Buffer.alloc(0),install(){},version(v){info.ver=v},updateReady(v){try{store.snap('update-'+String(v).replace(/[^\w.-]/g,''))}catch{}info.update=v;cast({set:pub()})},printers:async()=>[],stop(){clearInterval(beat);srv.close();srv.closeAllConnections();store.close()}};
+ const api={staffUrl:()=>`http://127.0.0.1:${srv.address().port}/?k=${set.staff}`,url:()=>`http://127.0.0.1:${srv.address().port}/?k=${set.key}`,settings:()=>set,print:async()=>({ok:false}),pdf:async()=>Buffer.alloc(0),install(){},check(){},updState(s){info.upd=s;cast({set:pub()})},version(v){info.ver=v},updateReady(v){try{store.snap('update-'+String(v).replace(/[^\w.-]/g,''))}catch{}info.update=v;cast({set:pub()})},printers:async()=>[],stop(){clearInterval(beat);srv.close();srv.closeAllConnections();store.close()}};
  return api;
 }
 module.exports={start,openStore};

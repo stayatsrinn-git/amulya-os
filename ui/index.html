@@ -152,6 +152,8 @@ function start(){
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ready&&!busy)load().catch(()=>{})});
 }
 const upd=()=>{const u=$('upd');u.hidden=!(set.update&&boss());if(!u.hidden)u.innerHTML=`<span>New version ${esc(set.update)} is ready. It installs when you close and reopen the app.</span>${b('Update now','upnow')}`};
+const updBox=()=>{const u=set.upd||'',m=set.update?'New version '+esc(set.update)+' is ready.':u=='checking'?'Checking…':u.startsWith('downloading')?'New version '+esc(u.slice(12))+' is downloading. Keep the app open.':u=='latest'?'You have the latest version.':u=='error'?'Could not check. See that the internet is on, then try again.':'';
+ return row(`<span class="g"><b>Version ${esc(set.ver||'')}</b>${m?'<br>'+m:''}</span>${set.update?b('Update now','upnow',1):/^(checking|downloading)/.test(u)?'':b('Check for update','upcheck',1)}`)};
 const STAFF=['Tables','Order','Kitchen'];
 async function getPc(){try{pc=await(await api('pc')).json()}catch{pc={remote:true}}redraw()}
 function redraw(){const a=document.activeElement;if(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)&&$('v').contains(a)){dirty=true;return}dirty=false;draw()}
@@ -234,7 +236,7 @@ Home(){
  <div class="btns">${b('+ New order','seg|Tables',1)}${b('Room service','seg|Room')}${b('+ Room booking','tab|Rooms')}</div>`+
  (lt.length?panel('Needs attention',lt.map(s=>row(`<span class="g"><b>Room ${esc(s.room)}</b> · ${esc(s.name)}</span><span class="pill p2">${late(s)}</span>${b('Open','stay|'+s.id)}`)).join('')):'')+
  (low.length?panel('Low stock',row(low.map(s=>esc(s.name||'No name')+' ('+s.qty+')').join(', '))):'')+
- `<div class="two">${panel('Restaurant, today',split(o,x=>x.pay,total))}${panel('Hotel, today',split(hp,p=>p.m,p=>p.amt))}</div>`;
+ `<div class="two">${panel('Restaurant, today',split(o,x=>x.pay,total))}${panel('Hotel, today',split(hp,p=>p.m,p=>p.amt))}</div>`+panel('App update',updBox());
 },
 Rooms(){
  const st=r=>{const s=stayIn(r);return s?(late(s)?'late':'in'):roomSt(r)||'free'},all=S.rooms.map(r=>[r,st(r)]),n=(...k)=>all.filter(x=>k.includes(x[1])).length;
@@ -297,6 +299,7 @@ function hotelClick(a,x,y){
  if(a=='fbill'){const o=food(s);if(!o||!o.lines.length)return true;if((o.hold||[]).length){toast('Some items are on hold. Open the order and send the KOT or remove them first.');return true}o.stay=s.id;closeBill(o.id,y);return true}
  if(a=='checkout'){if(food(s)){toast('Make the food bill first.');return true}if(due(s)>0){toast('Room payment of '+rs(due(s))+' is pending. Collect it first.');return true}s.status='out';s.end=Date.now();setSt(s.room,'clean');toast('Checked out. Room '+s.room+' is marked for cleaning.',1);return stop()}
  if(a=='hcancel'){if(food(s)){toast('Make the food bill first.');return true}s.status='cancel';s.end=Date.now();tab='Rooms';return stop()}
+ if(a=='upcheck'){api('check',{}).catch(()=>toast('No connection to the computer.'));return true}
  if(a=='upnow'){api('update',{}).catch(()=>{});toast('Restarting to install the new version…',1);return true}
 }
 
