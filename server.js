@@ -1,7 +1,7 @@
 // Amulya OS: data store + local network server. Data stays on this computer.
 const http=require('http'),fs=require('fs'),path=require('path'),os=require('os'),zlib=require('zlib'),crypto=require('crypto');
 const TYPES={'.html':'text/html; charset=utf-8','.woff2':'font/woff2','.png':'image/png'};
-const SITES=['Booking.com','Mera Hotel','OYO'],WAS=['Direct,OYO','Direct,OYO,Booking.com,MakeMyTrip,Goibibo,Agoda,Airbnb'];
+const SITES=['Direct (Walk-in)','Mera Hotel','OYO','Booking.com'],WAS=['Booking.com,Mera Hotel,OYO','Direct,OYO','Direct,OYO,Booking.com,MakeMyTrip,Goibibo,Agoda,Airbnb'];
 const PATH_OK=/^(config|items|orders|stock|waste|stays|rstate|brand|slips)\/[\w-]{1,60}$/;
 function writeSafe(f,s){const t=f+'.tmp',fd=fs.openSync(t,'w');fs.writeSync(fd,s);fs.fsyncSync(fd);fs.closeSync(fd);fs.renameSync(t,f)}
 function openStore(dir){

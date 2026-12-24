@@ -68,7 +68,7 @@ function fresh(){
  return{name:'Amulya',address:'',gstin:'',gst:0,pays:['UPI','Cash'],cats:['Chinese','Continental','Beverages'],items,
  types:[{name:'Table',com:0},{name:'Room',com:0},{name:'Takeaway',com:0},{name:'Swiggy',com:0},{name:'Zomato',com:0}],
  tables:Array.from({length:20},(_,i)=>String(i+1)),rooms:['101','102','103','104','105','106'],
- hotel:{name:'',address:'',phone:'',email:'',gstin:''},rates:{},via:['Booking.com','Mera Hotel','OYO'],fullId:false,nextInv:1,stays:[],rstate:[],brand:[],slips:[],stock:[],waste:[],orders:[],nid:1000,no:1};
+ hotel:{name:'',address:'',phone:'',email:'',gstin:''},rates:{},via:['Direct (Walk-in)','Mera Hotel','OYO','Booking.com'],fullId:false,nextInv:1,stays:[],rstate:[],brand:[],slips:[],stock:[],waste:[],orders:[],nid:1000,no:1};
 }
 let S={...fresh(),items:[]},last={},ready=0,pc=null,qrFor='staff',set={},armed='',dirty=false;
 let cur=null,carts={},notes={},move=false,tab='Home',cat='*',find='',span='60 min',role='owner',type='Table',place='',range='Today',sec='Menu items';
@@ -187,7 +187,7 @@ const roomSt=r=>(S.rstate.find(x=>x.room==r)||{}).s||'';
 const setSt=(r,s)=>{const x=S.rstate.find(x=>x.room==r);if(x)x.s=s;else S.rstate.push({id:uid(),room:r,s})};
 let bk=null,stayId='',rq='',sg='Tables';
 const loc=t=>{const d=new Date(t-new Date(t).getTimezoneOffset()*6e4);return d.toISOString().slice(0,16)};
-const newBk=r=>({room:r,kind:'',name:'',phone:'',idType:'Aadhaar',idNo:'',people:1,g:[],via:S.via.includes('Mera Hotel')?'Mera Hotel':S.via[0],company:'',cgst:'',caddr:'',inT:Date.now(),nights:1,hours:'',rate:rateOf(r),custom:false,pm:{},later:false});
+const newBk=r=>({room:r,kind:'',name:'',phone:'',idType:'Aadhaar',idNo:'',people:1,g:[],via:S.via[0],company:'',cgst:'',caddr:'',inT:Date.now(),nights:1,hours:'',rate:rateOf(r),custom:false,pm:{},later:false});
 const bf=(l,f,type='text',ph='',x='')=>`<label>${l}<input data-c="bk|${f}" type="${type}" value="${esc(f=='inT'?loc(bk.inT):bk[f]??'')}" placeholder="${ph}" ${x}></label>`;
 const bkCalc=()=>({...bk,gst:gstOf(bk.rate)});
 const bkTot=()=>{if(!bk.kind)return '<p class="mut">Choose Hourly or Day-Night first.</p>';const s=bkCalc();return `<div class="tot"><span class="mut">${bk.kind=='Hourly'?(bk.hours||'?')+' hours, full booking':qty(s)+(qty(s)>1?' nights × ':' night × ')+rs(s.rate)} = ${rs(base(s))}<br>GST ${s.gst}% ${rs(2*tax(s))}<br>Check-out ${bk.kind=='Hourly'?(bk.hours?dtt(outAt(s)):'enter hours'):dt(outAt(s))}</span><b>${rs(stotal(s))}</b></div>`};
