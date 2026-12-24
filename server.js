@@ -1,6 +1,7 @@
 // Amulya OS: data store + local network server. Data stays on this computer.
 const http=require('http'),fs=require('fs'),path=require('path'),os=require('os'),zlib=require('zlib'),crypto=require('crypto');
 const TYPES={'.html':'text/html; charset=utf-8','.woff2':'font/woff2','.png':'image/png'};
+const SITES=['Direct','OYO','Booking.com','MakeMyTrip','Goibibo','Agoda','Airbnb'];
 const PATH_OK=/^(config|items|orders|stock|waste|stays|rstate|brand|slips)\/[\w-]{1,60}$/;
 function writeSafe(f,s){const t=f+'.tmp',fd=fs.openSync(t,'w');fs.writeSync(fd,s);fs.fsyncSync(fd);fs.closeSync(fd);fs.renameSync(t,f)}
 function openStore(dir){
@@ -17,7 +18,7 @@ function openStore(dir){
  }
  // settings added by newer versions
  const cfg=docs.get('config/main');
- if(cfg){const add={hotel:{name:'',address:'',phone:'',email:'',gstin:''},rates:{},via:['Direct','OYO'],nextInv:1};if(Object.keys(add).some(k=>!(k in cfg.v)))docs.set('config/main',{v:{...add,...cfg.v},r:++seq})}
+ if(cfg){const add={hotel:{name:'',address:'',phone:'',email:'',gstin:''},rates:{},via:SITES,nextInv:1,fullId:false};if(cfg.v.via&&cfg.v.via.join()=='Direct,OYO')docs.set('config/main',{v:{...add,...cfg.v,via:SITES},r:++seq});else if(Object.keys(add).some(k=>!(k in cfg.v)))docs.set('config/main',{v:{...add,...cfg.v},r:++seq})}
  // compact on start, one line per document
  writeSafe(file,[...docs].map(([p,d])=>JSON.stringify([{p,...d}])).join('\n')+'\n');
  let day='',fd=fs.openSync(file,'a');
@@ -86,9 +87,9 @@ function addresses(){
 async function start({dir,ui,port=4747,host}){
  const store=openStore(dir),sf=path.join(dir,'settings.json');
  let set={};try{set=JSON.parse(fs.readFileSync(sf,'utf8'))}catch{}
- set={key:crypto.randomBytes(12).toString('hex'),staff:crypto.randomBytes(12).toString('hex'),printer:'',printerA4:'',autoKot:false,paper:80,...set};
+ set={key:crypto.randomBytes(12).toString('hex'),staff:crypto.randomBytes(12).toString('hex'),printer:'',printerA4:'',preview:true,autoKot:false,paper:80,...set};
  const keep=()=>writeSafe(sf,JSON.stringify(set));keep();
- const pub=()=>({ver:info.ver,update:info.update,printerA4:set.printerA4,printer:set.printer,autoKot:set.autoKot,paper:set.paper,lock:!!set.pass});
+ const pub=()=>({ver:info.ver,update:info.update,preview:set.preview,printerA4:set.printerA4,printer:set.printer,autoKot:set.autoKot,paper:set.paper,lock:!!set.pass});
  const info={ver:'',update:''};
  const toks=new Set(),newTok=()=>{const t=crypto.randomBytes(18).toString('hex');toks.add(t);return t};let wrong=0,wait=0;
  const hash=p=>{const s=crypto.randomBytes(16).toString('hex');return s+':'+crypto.scryptSync(p,s,32).toString('hex')};
@@ -131,7 +132,7 @@ async function start({dir,ui,port=4747,host}){
    if(a=='pc'){if(!local)return send({remote:true});
     const QR=require('qrcode'),l=addresses().map(ip=>`http://${ip}:${srv.address().port}`),qr=t=>QR.toDataURL(t,{width:300,margin:2});
     return send({links:await Promise.all(l.slice(0,3).map(async t=>({t,owner:await qr(t+'/?k='+set.key),staff:await qr(t+'/?k='+set.staff)}))),printers:await api.printers(),dir})}
-   if(a=='set'&&post&&local){const m=await body(q);if('printer'in m)set.printer=String(m.printer);if('printerA4'in m)set.printerA4=String(m.printerA4);if('autoKot'in m)set.autoKot=!!m.autoKot;if('paper'in m)set.paper=m.paper==58?58:80;keep();cast({set:pub()});return send(pub())}
+   if(a=='set'&&post&&local){const m=await body(q);if('printer'in m)set.printer=String(m.printer);if('printerA4'in m)set.printerA4=String(m.printerA4);if('preview'in m)set.preview=!!m.preview;if('autoKot'in m)set.autoKot=!!m.autoKot;if('paper'in m)set.paper=m.paper==58?58:80;keep();cast({set:pub()});return send(pub())}
    if(a=='newkey'&&post&&local){set.key=crypto.randomBytes(12).toString('hex');set.staff=crypto.randomBytes(12).toString('hex');keep();for(const r of live)r.end();return send({key:set.key})}
    send({e:'nahi mila'},404);
   }catch(e){if(!s.headersSent)send({e:String(e.message||e)},500);else s.end()}

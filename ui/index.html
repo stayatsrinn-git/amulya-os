@@ -55,10 +55,11 @@ form[data-g]{display:grid;gap:12px;max-width:440px;margin:18px 0}form[data-g] p{
 .ct button.on{background:var(--soft);border-color:var(--soft);color:var(--brand)}#side input[type=number]{width:74px}@media(min-width:900px){#toast{bottom:26px;margin-left:108px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .note{background:#fff8dc;border-radius:16px;padding:14px;margin-top:14px}.nh{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}textarea{width:100%;font:500 1.05rem/1.45 Inter,system-ui,sans-serif;color:var(--ink);border:1px solid #eadfb4;border-radius:13px;background:#fffdf4;padding:11px 13px;resize:vertical}textarea:focus-visible{outline:3px solid #c8963e66}.note .btns button{white-space:normal}
+#pv{position:fixed;inset:0;background:#0f1115b3;z-index:8;display:grid;place-items:center;padding:16px}.pvb{background:var(--card);border-radius:24px;padding:18px;max-width:900px;min-width:min(380px,100%);max-height:calc(100dvh - 32px);display:flex;flex-direction:column}.pvs{overflow:auto;background:#e9e9ed;border-radius:14px;padding:16px;min-height:0}.pvs iframe{border:0;background:#fff;box-shadow:0 2px 12px #0003;display:block}
 </style>
 </head><body>
 <nav id="nav" aria-label="Menu"></nav><div id="wrap"><div id="upd" hidden></div><header><h1 id="ttl">Amulya OS</h1><small id="state">Connecting…</small></header>
-<main id="v"></main></div><div id="toast" role="status" hidden></div>
+<main id="v"></main></div><div id="pv" role="dialog" aria-modal="true" aria-label="Print preview" hidden></div><div id="toast" role="status" hidden></div>
 <script>
 function fresh(){
  const items=[];let id=1;
@@ -66,7 +67,7 @@ function fresh(){
  return{name:'Amulya',address:'',gstin:'',gst:0,pays:['UPI','Cash'],cats:['Chinese','Continental','Beverages'],items,
  types:[{name:'Table',com:0},{name:'Room',com:0},{name:'Takeaway',com:0},{name:'Swiggy',com:0},{name:'Zomato',com:0}],
  tables:Array.from({length:20},(_,i)=>String(i+1)),rooms:['101','102','103','104','105','106'],
- hotel:{name:'',address:'',phone:'',email:'',gstin:''},rates:{},via:['Direct','OYO'],nextInv:1,stays:[],rstate:[],brand:[],slips:[],stock:[],waste:[],orders:[],nid:1000,no:1};
+ hotel:{name:'',address:'',phone:'',email:'',gstin:''},rates:{},via:['Direct','OYO','Booking.com','MakeMyTrip','Goibibo','Agoda','Airbnb'],fullId:false,nextInv:1,stays:[],rstate:[],brand:[],slips:[],stock:[],waste:[],orders:[],nid:1000,no:1};
 }
 let S={...fresh(),items:[]},last={},ready=0,pc=null,qrFor='staff',set={},armed='',dirty=false;
 let cur=null,carts={},notes={},move=false,tab='Home',cat='*',find='',span='60 min',role='owner',type='Table',place='',range='Today',sec='Menu items';
@@ -93,7 +94,7 @@ const text=o=>o.lines.map(l=>l.q+'× '+esc(l.name)).join(', ');
 const where=o=>esc(o.type+(o.place?' '+o.place:''));
 const toast=(m,good)=>{const t=$('toast');t.className=good?'good':'';t.textContent=m;t.hidden=false;clearTimeout(t.h);t.h=setTimeout(()=>t.hidden=true,3500)};
 const COLS=['items','orders','stock','waste','stays','rstate','brand','slips'];
-const CONF=['name','address','gstin','gst','pays','cats','types','tables','rooms','hotel','rates','via','nextInv'];
+const CONF=['name','address','gstin','gst','pays','cats','types','tables','rooms','hotel','rates','via','nextInv','fullId'];
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function docs(){const m={};m['config/main']=JSON.stringify(Object.fromEntries(CONF.map(k=>[k,S[k]])));COLS.forEach(c=>S[c].forEach(x=>{if(!x.id)x.id=uid();m[c+'/'+x.id]=JSON.stringify(x)}));return m}
 // Only what changed is sent. The PC refuses a change made on an old copy, so two devices never overwrite each other.
@@ -169,17 +170,19 @@ const paidOf=s=>(s.pays||[]).reduce((a,p)=>a+p.amt,0),due=s=>stotal(s)-paidOf(s)
 const outAt=s=>s.kind=='Hourly'?s.inT+(+s.hours||0)*36e5:(d=>{d.setHours(0,0,0,0);d.setDate(d.getDate()+qty(s));return +d})(new Date(s.inT));
 const dt=t=>new Date(t).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}),tm=t=>new Date(t).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}),dtt=t=>dt(t)+', '+tm(t);
 const late=s=>s.kind=='Hourly'?(Date.now()>outAt(s)?'Time over':''):(d=>Date.now()>d+DAY?'Check-out overdue':Date.now()>=d?'Check-out today':'')(outAt(s));
-const rateOf=r=>+(S.rates||{})[r]||2000;
+const RATES={101:1500,102:1200,103:2000,104:2000,105:1700,106:2000};
+const rateOf=r=>+(S.rates||{})[r]||RATES[r]||2000;
 const food=s=>S.orders.find(o=>isOpen(o)&&o.type=='Room'&&o.place==s.room);
 const invNo=s=>'INV-'+String(s.inv||0).padStart(4,'0');
+const idText=(s,full)=>{const n=String(s.idNo||'').trim();return n?s.idType+' '+(full?(s.idType=='Aadhaar'?n.replace(/\D/g,'').replace(/(\d{4})(?=\d)/g,'$1 '):n):'XXXX '+n.replace(/\s/g,'').slice(-4)):s.id4?s.idType+' XXXX '+s.id4:''};
 const roomSt=r=>(S.rstate.find(x=>x.room==r)||{}).s||'';
 const setSt=(r,s)=>{const x=S.rstate.find(x=>x.room==r);if(x)x.s=s;else S.rstate.push({id:uid(),room:r,s})};
 let bk=null,stayId='',rq='',sg='Tables';
 const loc=t=>{const d=new Date(t-new Date(t).getTimezoneOffset()*6e4);return d.toISOString().slice(0,16)};
-const newBk=r=>({room:r,kind:'',name:'',phone:'',idType:'Aadhaar',id4:'',others:'',via:S.via[0],company:'',cgst:'',caddr:'',inT:Date.now(),nights:1,hours:'',rate:rateOf(r),custom:false,part:false,amt:'',m:''});
+const newBk=r=>({room:r,kind:'',name:'',phone:'',idType:'Aadhaar',idNo:'',others:'',via:S.via[0],company:'',cgst:'',caddr:'',inT:Date.now(),nights:1,hours:'',rate:rateOf(r),custom:false,part:false,amt:'',m:''});
 const bf=(l,f,type='text',ph='',x='')=>`<label>${l}<input data-c="bk|${f}" type="${type}" value="${esc(f=='inT'?loc(bk.inT):bk[f]??'')}" placeholder="${ph}" ${x}></label>`;
 const bkCalc=()=>({...bk,gst:gstOf(bk.rate)});
-const bkTot=()=>{if(!bk.kind)return '<p class="mut">Choose Hourly or Day-Night first.</p>';const s=bkCalc();return `<div class="tot"><span class="mut">${bk.kind=='Hourly'?(bk.hours||'?')+' hours, full booking':qty(s)+' night × '+rs(s.rate)} = ${rs(base(s))}<br>GST ${s.gst}% ${rs(2*tax(s))}<br>Check-out ${bk.kind=='Hourly'?(bk.hours?dtt(outAt(s)):'enter hours'):dt(outAt(s))}</span><b>${rs(stotal(s))}</b></div>`};
+const bkTot=()=>{if(!bk.kind)return '<p class="mut">Choose Hourly or Day-Night first.</p>';const s=bkCalc();return `<div class="tot"><span class="mut">${bk.kind=='Hourly'?(bk.hours||'?')+' hours, full booking':qty(s)+(qty(s)>1?' nights × ':' night × ')+rs(s.rate)} = ${rs(base(s))}<br>GST ${s.gst}% ${rs(2*tax(s))}<br>Check-out ${bk.kind=='Hourly'?(bk.hours?dtt(outAt(s)):'enter hours'):dt(outAt(s))}</span><b>${rs(stotal(s))}</b></div>`};
 function words(n){const a=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'],b=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
  const f=n=>n<20?a[n]:n<100?b[n/10|0]+(n%10?' '+a[n%10]:''):n<1e3?a[n/100|0]+' Hundred'+(n%100?' '+f(n%100):''):n<1e5?f(n/1e3|0)+' Thousand'+(n%1e3?' '+f(n%1e3):''):n<1e7?f(n/1e5|0)+' Lakh'+(n%1e5?' '+f(n%1e5):''):f(n/1e7|0)+' Crore'+(n%1e7?' '+f(n%1e7):'');return 'Rupees '+(f(Math.round(n))||'Zero')+' Only'}
 const money=n=>'₹'+(+n).toLocaleString('en-IN',{maximumFractionDigits:2,minimumFractionDigits:n%1?2:0});
@@ -196,15 +199,15 @@ table{width:100%;border-collapse:collapse}th{background:#111;color:#fff;text-ali
 .sg{width:80mm;text-align:center;margin:5mm 0 0 auto;break-inside:avoid}.im{height:34mm;position:relative}.im img{position:absolute}.st{height:34mm;left:3mm;top:0;opacity:.9}.si{max-height:19mm;max-width:42mm;left:32mm;top:11mm}
 .ft{text-align:center;border-top:4px double #111;margin-top:4mm;padding-top:3mm;color:#666}.ft b{display:block;color:#c0392b;letter-spacing:.12em;font-size:12pt}</style>
 <div class=top><div><h1>${esc(h.name||'')}</h1><p>${esc(h.address||'')}${h.phone?`<p>Phone: ${esc(h.phone)}`:''}${h.email?`<p>Email: ${esc(h.email)}`:''}${h.gstin?`<div class=gst>GSTIN: ${esc(h.gstin)}</div>`:''}</div><div class=r><div class=t>Booking Invoice</div><b>Invoice No: ${invNo(s)}</b><p>Date: ${dt(s.t)}</div></div>
-<div class=two><div class=box><h2>GUEST DETAILS</h2>${d('Name',s.name)+d('Phone',s.phone)+d('ID Proof',s.id4?s.idType+' XXXX '+s.id4:'')+d('Booked Via',s.via)+d('Company',s.company)+d('Guest GSTIN',s.cgst)+d('Address',s.caddr)}${ot.length?`<h2 style="margin-top:4mm">ADDITIONAL GUESTS</h2>`+ot.map((n,i)=>d(i+2+'.',n)).join(''):''}</div>
+<div class=two><div class=box><h2>GUEST DETAILS</h2>${d('Name',s.name)+d('Phone',s.phone)+d('ID Proof',idText(s,S.fullId))+d('Booked Via',s.via)+d('Company',s.company)+d('Guest GSTIN',s.cgst)+d('Address',s.caddr)}${ot.length?`<h2 style="margin-top:4mm">ADDITIONAL GUESTS</h2>`+ot.map((n,i)=>d(i+2+'.',n)).join(''):''}</div>
 <div class=box><h2>BOOKING INFO</h2>${d('Room','Room '+s.room)+d('Type',s.kind)+(H?d('Hours',s.hours+' Hours'):d('Nights',qty(s)+(qty(s)>1?' Nights':' Night')))+d('Check-in',dtt(s.inT))+d('Check-out',s.end?dtt(s.end):H?dtt(outAt(s)):dt(outAt(s)))+d('Status',{in:'CHECKED IN',out:'CHECKED OUT',cancel:'CANCELLED'}[s.status])}<div><span>Payment</span><b class="paid ${bal>0?'due':''}">${bal>0?'BALANCE '+rs(bal):'PAID'}</b></div>${d('Pay Method',[...new Set((s.pays||[]).map(p=>p.m))].join(', '))}</div></div>
 <table><tr><th>DESCRIPTION<th>SAC<th>${H?'HOURS':'NIGHTS'}<th>RATE<th>AMOUNT<tr><td>Room ${esc(s.room)} Charges<td>996311<td>${H?esc(s.hours):qty(s)}<td>${money(s.rate)}<td><b>${money(base(s))}</b></table>
 <div class=low><div>${words(stotal(s))}</div><div class=sum><div><span>Room Charges</span><b>${money(base(s))}</b></div><div><span>CGST (${s.gst/2}%)</span><b>${money(tax(s))}</b></div><div><span>SGST (${s.gst/2}%)</span><b>${money(tax(s))}</b></div>${Math.abs(stotal(s)-base(s)-2*tax(s))>.004?`<div><span>Round off</span><b>${(stotal(s)-base(s)-2*tax(s)).toFixed(2)}</b></div>`:''}<div class=tot><span>Total Amount</span><span>${rs(stotal(s))}</span></div><div class=ok><span>Paid</span><span>${rs(paidOf(s))}</span></div><div class=ok><span>Balance</span><span>${rs(bal)}</span></div></div></div>
 <div class=sg><b>For ${esc(h.name||'')}</b><div class=im>${st?`<img class=st src="${st}">`:''}${sg?`<img class=si src="${sg}">`:''}</div>Authorised Signatory</div>
 <div class=ft><b>THANK YOU FOR STAYING WITH US!</b>${[h.phone&&'Ph: '+esc(h.phone),esc(h.email||'')].filter(Boolean).join(' | ')}</div>`}
 const hotelReady=()=>S.hotel.name&&S.hotel.gstin;
-async function printHotel(s){if(!hotelReady())return toast('First add the hotel name and GST number in Admin > Hotel.');toast('Printing bill…',1);
- try{const r=await(await api('print',{title:invNo(s),html:hotelBill(s),a4:true})).json();if(r.ok)toast('Printed.',1);else toast(/cancel/i.test(r.why||'')?'Print cancelled.':'Not printed. Check Admin > Printer, or save as PDF.')}catch{toast('Not printed. No connection to the computer.')}}
+async function printHotel(s){if(!hotelReady())return toast('First add the hotel name and GST number in Admin > Hotel.');const html=hotelBill(s);if(set.preview!==false&&!await preview(invNo(s),html,true))return;toast('Printing bill…',1);
+ try{const r=await(await api('print',{title:invNo(s),html,a4:true})).json();if(r.ok)toast('Printed.',1);else toast(/cancel/i.test(r.why||'')?'Print cancelled.':'Not printed. Check Admin > Printer, or save as PDF.')}catch{toast('Not printed. No connection to the computer.')}}
 async function pdfHotel(s){if(!hotelReady())return toast('First add the hotel name and GST number in Admin > Hotel.');toast('Creating PDF…',1);
  try{const q=await api('pdf',{title:invNo(s),html:hotelBill(s)});if(!q.ok)throw 0;const a=document.createElement('a');a.href=URL.createObjectURL(await q.blob());a.download=invNo(s)+'.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}catch{toast('PDF could not be created.')}}
 const hotelPays=()=>S.stays.filter(s=>s.status!='cancel').flatMap(s=>(s.pays||[]).filter(p=>inRange(p.t)));
@@ -233,7 +236,7 @@ Entry(){
  if(!bk)return row('Choose a room first.')+b('View rooms','tab|Rooms',1);
  const full=stotal(bkCalc());
  return panel('Room '+esc(bk.room)+(bk.eid?' · Edit booking':''),`<div class="pick"><button data-a="bkind|Hourly" class="${bk.kind=='Hourly'?'on':''}">Hourly<small>For a few hours</small></button><button data-a="bkind|Day-Night" class="${bk.kind=='Day-Night'?'on':''}">Day-Night<small>Per night</small></button></div>`)+
- panel('Guest',`<div class="fm">${bf('Name *','name')}${bf('Phone *','phone','tel')}<label>ID<select data-c="bk|idType">${['Aadhaar','Driving Licence','Voter ID','Passport'].map(x=>`<option ${x==bk.idType?'selected':''}>${x}</option>`).join('')}</select></label>${bf('Last 4 digits of ID','id4','text','1234','maxlength="4"')}${bf('Additional guests','others','text','Names, separated by commas')}<label>Booked via<select data-c="bk|via">${S.via.map(x=>`<option ${x==bk.via?'selected':''}>${esc(x)}</option>`).join('')}</select></label></div>${tip('The full ID number is not printed on the bill. Keep a copy of the ID in your register.')}`)+
+ panel('Guest',`<div class="fm">${bf('Name *','name')}${bf('Phone *','phone','tel')}<label>ID<select data-c="bk|idType">${['Aadhaar','Driving Licence','Voter ID','Passport'].map(x=>`<option ${x==bk.idType?'selected':''}>${x}</option>`).join('')}</select></label>${bf('ID number','idNo','text','Full number','maxlength="24" autocomplete="off"')}${bf('Additional guests','others','text','Names, separated by commas')}<label>Booked via<select data-c="bk|via">${S.via.map(x=>`<option ${x==bk.via?'selected':''}>${esc(x)}</option>`).join('')}</select></label></div>${tip('The full ID number is saved with the booking. '+(S.fullId?'It is also printed on the bill.':'The bill shows only the last 4 digits.'))}`)+
  panel('Company bill (optional)',`<div class="fm">${bf('Company name','company')}${bf('Company GST number','cgst','text','15 characters','maxlength="15"')}${bf('Company address','caddr')}</div>`)+
  panel('Time and rate',`<div class="fm">${bf('Check-in','inT','datetime-local')}${bk.kind=='Hourly'?bf('Hours *','hours','number','','min="1" step="1"'):bk.kind?bf('Nights *','nights','number','','min="1" step="1"'):''}</div><div class="btns">${b('Room rate '+rs(rateOf(bk.room)),'brate|0',!bk.custom)}${b('Custom rate','brate|1',bk.custom)}${bk.custom?`<input data-c="bk|rate" type="number" min="0" value="${esc(bk.rate)}" aria-label="Custom rate" style="width:150px">`:''}</div><div id="bktot">${bkTot()}</div>`)+
  (bk.eid?'':panel('Payment',`<div class="btns">${b('Full payment','bpart|0',!bk.part)}${b('Part payment','bpart|1',bk.part)}${bk.part?`<input data-c="bk|amt" type="number" min="0" value="${esc(bk.amt)}" placeholder="Amount received" aria-label="Amount received" style="width:150px">`:''}</div><div class="btns">${S.pays.map(p=>b(p,'bm|'+p,bk.m==p)).join('')}</div>`))+
@@ -244,7 +247,7 @@ Stay(){
  const f=food(s),live=s.status=='in',D=(k,v)=>v?row(`<span class="g mut">${k}</span><b>${esc(v)}</b>`):'';
  const fo=S.orders.filter(o=>o.stay==s.id&&o.status=='settled');
  return panel(`Room ${esc(s.room)} · ${esc(s.name)}`,`<span class="pill ${live?'p1':s.status=='out'?'p0':'p4'}">${live?late(s)||'Occupied':s.status=='out'?'Checked out':'Cancelled'}</span><div class="btns">${b('Print room bill','hprint|'+s.id,1)}${b('Save as PDF','hpdf|'+s.id)}${live?b('Edit booking','hedit|'+s.id):''}</div>`)+
- `<div class="two">${panel('Booking',D('Bill number',invNo(s))+D('Phone',s.phone)+D('Type',s.kind+(s.kind=='Hourly'?', '+s.hours+' hours':', '+qty(s)+' night(s)'))+D('Check-in',dtt(s.inT))+D('Check-out',s.end?dtt(s.end):s.kind=='Hourly'?dtt(outAt(s)):dt(outAt(s)))+D('ID',s.id4?s.idType+' XXXX '+s.id4:'')+D('Additional guests',s.others)+D('Booked via',s.via)+D('Company',s.company)+D('GST number',s.cgst))}
+ `<div class="two">${panel('Booking',D('Bill number',invNo(s))+D('Phone',s.phone)+D('Type',s.kind+(s.kind=='Hourly'?', '+s.hours+' hours':', '+qty(s)+' night(s)'))+D('Check-in',dtt(s.inT))+D('Check-out',s.end?dtt(s.end):s.kind=='Hourly'?dtt(outAt(s)):dt(outAt(s)))+D('ID',idText(s,true))+D('Additional guests',s.others)+D('Booked via',s.via)+D('Company',s.company)+D('GST number',s.cgst))}
  <div>${panel('Room charges',D(s.kind=='Hourly'?'Full booking':qty(s)+' × '+rs(s.rate),rs(base(s)))+D('GST '+s.gst+'%',rs(2*tax(s)))+D('Total',rs(stotal(s)))+D('Received',rs(paidOf(s))+((s.pays||[]).length?' ('+[...new Set(s.pays.map(p=>p.m))].join(', ')+')':''))+(due(s)>0&&s.status!='cancel'?row(`<span class="g">Pending <b>${rs(due(s))}</b></span>${S.pays.map(p=>b(p+' received','hpay|'+s.id+'|'+p)).join('')}`):'')+(due(s)<0?row(`Extra received: ${rs(-due(s))}`):''))}
  ${live||fo.length?panel('Food bill (Amulya)'.replace('Amulya',esc(S.name)),(f?row(`<span class="g">${f.lines.length?text(f):'On hold: '+(f.hold||[]).length+' item'}</span><b>${rs(f.lines.length?total(f):held(f))}</b>`)+`<div class="btns">${f.lines.length?S.pays.map(p=>b('Make bill, '+p,'fbill|'+s.id+'|'+p,1)).join('')+b('Make bill, Pending','fbill|'+s.id+'|Pending'):''}</div>`:live?tip('No open order.'):'')+fo.map(o=>row(`<span class="g">#${o.no} · ${esc(o.pay)}</span><b>${rs(total(o))}</b>${b('Print','print|'+o.id)}`)).join('')+(live?`<div class="btns">${b('Order food','open|Room|'+s.room)}</div>`:'')):''}</div></div>`+
  panel('',noteBox())+(live?`<div class="btns">${big('Check out','checkout|'+s.id,'dk')}${b('Cancel booking','hcancel|'+s.id)}</div>`:'');
@@ -266,8 +269,9 @@ function hotelClick(a,x,y){
  if(a=='checkin'){const no=m=>(toast(m),true);
   if(!bk.kind)return no('Choose Hourly or Day-Night.');if(!bk.name.trim())return no('Enter the guest name.');if(String(bk.phone).replace(/\D/g,'').length<10)return no('Enter the full phone number.');
   if(bk.kind=='Hourly'&&!(+bk.hours>0))return no('Enter the number of hours.');if(bk.kind=='Day-Night'&&!(+bk.nights>0))return no('Enter the number of nights.');if(!(+bk.rate>0))return no('Enter the room rate.');
+  if(bk.idType=='Aadhaar'&&String(bk.idNo||'').trim()&&String(bk.idNo).replace(/\D/g,'').length!=12)return no('Aadhaar number must have 12 digits.');
   const cg=bk.cgst.trim().toUpperCase();if(cg&&!/^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/.test(cg))return no('The company GST number does not look right.');
-  const f={room:bk.room,kind:bk.kind,name:bk.name.trim(),phone:String(bk.phone).trim(),idType:bk.idType,id4:String(bk.id4).trim().slice(-4),others:bk.others,via:bk.via,company:bk.company.trim(),cgst:cg,caddr:bk.caddr,inT:+bk.inT,nights:Math.round(+bk.nights)||1,hours:+bk.hours||0,rate:+bk.rate,custom:bk.custom,gst:gstOf(bk.rate)};
+  const f={room:bk.room,kind:bk.kind,name:bk.name.trim(),phone:String(bk.phone).trim(),idType:bk.idType,idNo:String(bk.idNo||'').trim(),others:bk.others,via:bk.via,company:bk.company.trim(),cgst:cg,caddr:bk.caddr,inT:+bk.inT,nights:Math.round(+bk.nights)||1,hours:+bk.hours||0,rate:+bk.rate,custom:bk.custom,gst:gstOf(bk.rate)};
   if(bk.eid){const o=S.stays.find(s=>s.id==bk.eid);(o.edits=o.edits||[]).push({t:Date.now(),was:stotal(o)});Object.assign(o,f);stayId=o.id;bk=null;tab='Stay';toast('Booking updated.',1);return stop()}
   const amt=bk.part?+bk.amt||0:stotal(f);if(amt>stotal(f))return no('Payment is more than the total.');if(amt>0&&!bk.m)return no('Choose the payment method.');
   if(stayIn(bk.room))return no('This room has just been booked.');
@@ -276,7 +280,7 @@ function hotelClick(a,x,y){
  if(a=='hprint'){printHotel(s);return true}
  if(a=='hpdf'){pdfHotel(s);return true}
  if(a=='hpay'){s.pays=[...(s.pays||[]),{t:Date.now(),amt:due(s),m:y}];toast('Payment recorded.',1);return stop()}
- if(a=='fbill'){const o=food(s);if(!o||!o.lines.length)return true;if((o.hold||[]).length){toast('Some items are on hold. Open the order and send the KOT or remove them first.');return true}o.pay=y;o.status='settled';o.end=Date.now();o.stay=s.id;const id=o.id;draw();save().then(ok=>{const z=S.orders.find(z=>z.id==id);if(ok&&z)slip(z)});return true}
+ if(a=='fbill'){const o=food(s);if(!o||!o.lines.length)return true;if((o.hold||[]).length){toast('Some items are on hold. Open the order and send the KOT or remove them first.');return true}o.stay=s.id;closeBill(o.id,y);return true}
  if(a=='checkout'){if(food(s)){toast('Make the food bill first.');return true}if(due(s)>0){toast('Room payment of '+rs(due(s))+' is pending. Collect it first.');return true}s.status='out';s.end=Date.now();setSt(s.room,'clean');toast('Checked out. Room '+s.room+' is marked for cleaning.',1);return stop()}
  if(a=='hcancel'){if(food(s)){toast('Make the food bill first.');return true}s.status='cancel';s.end=Date.now();tab='Rooms';return stop()}
  if(a=='upnow'){api('update',{}).catch(()=>{});toast('Restarting to install the new version…',1);return true}
@@ -335,7 +339,8 @@ Order(){
  if(cur.edit)return `<div class="cols"><div>${menu}</div><div id="side">${side}${row(b('Done editing','editdone',true)+b('Bill print','print|'+o.id))}${row('Payment'+[...S.pays,'Pending'].map(p=>b(p,'paid|'+o.id+'|'+p,o.pay==p)).join(''))}</div></div>`;
  const quick=!tableLike(cur.type),sent=o&&o.lines.length;
  if(L.length&&!quick)side+=tip(sent?'Send the new items first, then close the bill.':'KOT & Hold prints the KOT and keeps the '+cur.type.toLowerCase()+' occupied until you take payment.');
- else if(sent||(mine&&L.length))side+='<h2>Close bill</h2>'+row(b('Print bill','print',true)+(mine?[...S.pays.map(p=>b(p+' received','settle|'+p)),b('Payment pending','settle|Pending')].join(''):''))+tip(mine?'Choosing a payment closes the bill and frees the table.':'Payments and bill changes are done at the counter.');
+ else if(!mine&&sent)side+=row(b('Print bill','print',true))+tip('Payment and bill changes are done at the counter.');
+ else if(sent||(mine&&L.length))side+='<h2>Payment</h2><div class="btns" style="margin-top:4px">'+[...S.pays,'Pending'].map(p=>b(p,'pm|'+p,payM==p)).join('')+'</div>'+`<div class="btns"><button data-a="makebill" class="${payM?'on':''}" style="width:100%;min-height:54px">${payM?'Make bill · '+esc(payM):'Choose payment to make the bill'}</button></div>`+tip('The bill closes and the '+(quick?'order':cur.type.toLowerCase())+' becomes free. Pending bills stay in Bills until paid.');
  side+=noteBox();
  if(o){side+=row(b(move?'Choose the new table or room below':'Change table','move')+(mine?b('Cancel order','cancel|'+o.id):''));
   if(move)side+=row([...S.tables.map(p=>['Table',p]),...S.rooms.filter(stayIn).map(p=>['Room',p])].filter(([t,p])=>!S.orders.some(x=>isOpen(x)&&x.type==t&&x.place==p)).map(([t,p])=>b(t+' '+p,'moveto|'+t+'|'+p)).join(''));
@@ -369,11 +374,12 @@ Admin(){
   panel('On the hotel bill',`<div class="fm">${hf('Hotel name','name')}${hf('Address','address')}${hf('Phone','phone')}${hf('Email','email')}${hf('GST number','gstin')}<label>Next bill number<input type="number" min="1" step="1" style="width:100%" data-c="conf|nextInv" value="${esc(S.nextInv||1)}"></label></div>${tip('Enter the number after the last bill in your old software. After that it counts up by itself.')}`)+
   panel('Signature and stamp',`<div class="btns" style="align-items:center">${bi('sign','Signature')}</div><div class="btns" style="align-items:center">${bi('stamp','Stamp')}</div>${tip('These stay on this computer only.')}`)+
   panel('Room rate per night, before GST',`<div class="fm">${S.rooms.map(x=>`<label>Room ${esc(x)}<input type="number" min="0" style="width:100%" data-c="rate|${esc(x)}" value="${rateOf(x)}"></label>`).join('')}</div>`)+
+  panel('Guest ID on the hotel bill',`<div class="btns">${b('Last 4 digits only','fullid|',!S.fullId)}${b('Full number','fullid|1',S.fullId)}</div>`)+
   panel('Booking sources',`<div class="fm"><label class="w">Separate with commas<input data-c="list|via" value="${esc(S.via.join(', '))}"></label></div>`);
  P['Password']=row(set.lock?'Admin is protected. The password is needed every time Admin is opened. The rest of the app works without it.':'Admin currently opens without a password. You can set one here. The rest of the app will still open freely.')+`<form data-g="setpass"><input id="p1" type="password" autocomplete="new-password" placeholder="New password, at least 4 characters" aria-label="New password"><input id="p2" type="password" autocomplete="new-password" placeholder="Repeat password" aria-label="Repeat password"><button class="on">${set.lock?'Change password':'Set password'}</button></form>`+(set.lock?row(b('Remove password','nopass')):'');
  const wait=row('Please wait…'),far=row('This setting opens only on the computer.');
  P['Connect phone']=!pc?wait:pc.remote?far:(pc.links.length?row('1. Connect the phone to the same Wi-Fi as this computer.<br>2. Scan the QR below with the phone camera and open the link.<br>3. In the browser menu tap "Add to Home screen". An Amulya OS icon appears on the phone.')+row('Whose phone is this?'+b('Staff / waiter','qr|staff',qrFor=='staff')+b('Owner / counter','qr|owner',qrFor=='owner'))+row(qrFor=='staff'?'<b>Staff QR:</b> take orders, KOT, kitchen, print bills, items on/off. Cannot remove items, give discounts, take payment, cancel, or see old bills and reports.':'<b>Owner QR:</b> full access. Do not show this to staff.')+pc.links.map((l,i)=>(i?row('If the one above does not work, scan this:'):'')+`<p><img class="qr" src="${l[qrFor]}" alt="QR to connect a phone"><br>${esc(l.t)}</p>`).join('')+row('Phones work only while Amulya OS is open on this computer. All devices share the same data.')+row(b('Disconnect all phones, make new QR','newkey')):row('The computer is not on any network. Connect to Wi-Fi first.')+b('Check again','pc'));
- P['Printer']=!pc?wait:pc.remote?far:row(`<span class="g">Bill and KOT printer</span><select data-c="pset|printer" aria-label="Printer"><option value="">Ask every time</option>${pc.printers.map(p=>`<option value="${esc(p.name)}" ${p.name==set.printer?'selected':''}>${esc(p.label)}</option>`).join('')}</select>`)+row(`<span class="g">Hotel A4 bill printer</span><select data-c="pset|printerA4" aria-label="A4 printer"><option value="">Ask every time</option>${pc.printers.map(p=>`<option value="${esc(p.name)}" ${p.name==set.printerA4?'selected':''}>${esc(p.label)}</option>`).join('')}</select>`)+row(`<span class="g">Paper width</span><select data-c="pset|paper" aria-label="Paper width">${[80,58].map(n=>`<option ${n==set.paper?'selected':''} value="${n}">${n} mm</option>`).join('')}</select>`)+row(`<span class="g">Print KOT automatically</span>${b(set.autoKot?'On':'Off','autokot',set.autoKot)}`)+row(b('Test print','testprint',true))+row('Prints sent from phones also come out on the printer of this computer.');
+ P['Printer']=!pc?wait:pc.remote?far:row(`<span class="g">Bill and KOT printer</span><select data-c="pset|printer" aria-label="Printer"><option value="">Ask every time</option>${pc.printers.map(p=>`<option value="${esc(p.name)}" ${p.name==set.printer?'selected':''}>${esc(p.label)}</option>`).join('')}</select>`)+row(`<span class="g">Hotel A4 bill printer</span><select data-c="pset|printerA4" aria-label="A4 printer"><option value="">Ask every time</option>${pc.printers.map(p=>`<option value="${esc(p.name)}" ${p.name==set.printerA4?'selected':''}>${esc(p.label)}</option>`).join('')}</select>`)+row(`<span class="g">Paper width</span><select data-c="pset|paper" aria-label="Paper width">${[80,58].map(n=>`<option ${n==set.paper?'selected':''} value="${n}">${n} mm</option>`).join('')}</select>`)+row(`<span class="g">Print KOT automatically</span>${b(set.autoKot?'On':'Off','autokot',set.autoKot)}`)+row(`<span class="g">Show preview before printing bills and notes</span>${b(set.preview!==false?'On':'Off','pvset',set.preview!==false)}`)+tip('Choose your receipt printer above. KOTs then print straight away; bills show a preview first.')+row(b('Test print','testprint',true))+row('Prints sent from phones also come out on the printer of this computer.');
  return `<div class="cats" style="flex-wrap:wrap">${Object.keys(P).map(k=>b(k,'sec|'+k,k==sec)).join('')}</div><h2>${sec}</h2>`+(P[sec]||'')+tip('Amulya OS '+(set.ver||''));
 },
 Inventory(){
@@ -397,22 +403,46 @@ Analytics(){
  '<h2>Busy hours (orders)</h2>'+table(group(o,x=>new Date(x.t).getHours()+':00',()=>1),v=>v)+
  `<h2>Not sold (${none.length})</h2>`+row(none.map(i=>esc(i.name)).join(', ')||'Everything sold');
 }};
+// The payment is chosen first; the bill is then shown, printed and closed in one go
+let payM='';
+async function closeBill(id,m){
+ let o=S.orders.find(o=>o.id==id);if(!o||!isOpen(o)||!o.lines.length)return;
+ const [t,h]=parts({...o,pay:m}),go=set.preview===false?1:await preview(t+' · '+m,paper(t,h),false,true);if(!go)return;
+ o=S.orders.find(o=>o.id==id);if(!o||!isOpen(o))return toast('This bill was already closed.');
+ o.pay=m;o.status='settled';o.end=Date.now();payM='';if(tab=='Order'){cur=null;sg=o.type=='Table'?'Tables':o.type=='Room'?'Room':'Parcel';tab='Tables';scrollTo(0,0)}draw();
+ if(!await save())return;const z=S.orders.find(o=>o.id==id);if(!z)return;
+ if(go==1){const [t,h]=parts(z);printOut(t,h,true)}else toast('Bill #'+z.no+' saved, '+m+'.',1)}
 const mark=o=>{const e=o.edits||(o.edits=[]);if(!e.length||Date.now()-e[e.length-1].t>6e5)e.push({t:Date.now(),was:total(o)})};
 const live=()=>S.orders.filter(o=>o.status=='settled'&&inRange(o.t));
 const ranges=()=>seg(['Today','7 days','30 days','All'].map(r=>b(r,'range|'+r,r==range)));
 const lines=()=>!cur?[]:Object.entries(cartNow()).map(([id,q])=>{const i=S.items.find(i=>i.id==id);return i&&i.on&&q>0?{id:i.id,name:i.name,cat:i.cat,price:+i.price,cost:+i.cost,q,note:notes[ckey()+i.id]||''}:null}).filter(Boolean);
-function slip(o,k){
+const slip=(o,k)=>printOut(...parts(o,k));
+function parts(o,k){
  const K=k!=null,L=K?o.kots[k].lines:o.lines,tax=total(o)-Math.round(net(o));
  const body=L.map(l=>K?`<tr><td><b>${l.q} ×</b></td><td><b>${esc(l.name)}</b>${l.note?'<br>* '+esc(l.note):''}</td></tr>`:`<tr><td>${esc(l.name)}<br>${l.q} × ${rs(l.price)}</td><td align=right>${rs(l.q*l.price)}</td></tr>`).join('');
  const foot=K?'':`Subtotal ${rs(sub(o))}<br>`+(less(o)?`Discount${o.discP?' '+o.disc+'%':''} -${rs(less(o))}<br>`:'')+(svc(o)?`Service charge ${o.svc}% ${rs(svc(o))}<br>`:'')+(+o.gst?`CGST ${o.gst/2}% ₹${(net(o)*o.gst/200).toFixed(2)}<br>SGST ${o.gst/2}% ₹${(net(o)*o.gst/200).toFixed(2)}<br>`:'')+`<h3>Total ${rs(total(o))}</h3>${o.pay?'Payment: '+esc(o.pay):''}<p align=center>Thank you, visit again</p>`;
  const head=K?`<h2 align=center>KOT ${o.no}-${k+1}</h2>`:`<h2 align=center>${esc(S.name)}</h2><p align=center>${esc(S.address||'')}${S.gstin?'<br>GSTIN: '+esc(S.gstin):''}</p>Bill No. ${o.no}<br>`;
- return printOut((K?'KOT ':'Bill ')+o.no,`${head}<b>${where(o)}</b><br>${new Date(K?o.kots[k].t:o.t).toLocaleString('en-IN')}<hr><table>${body}</table><hr>${foot}`);
+ return[(K?'KOT ':'Bill ')+o.no,`${head}<b>${where(o)}</b><br>${new Date(K?o.kots[k].t:o.t).toLocaleString('en-IN')}<hr><table>${body}</table><hr>${foot}`,K];
 }
-async function printOut(title,h){
+// Shows the paper on screen first; resolves true when Print is pressed
+let pvDone=null;
+function preview(title,html,a4,save){
+ if(pvDone)pvDone(false);
+ const d=$('pv'),w=a4?794:set.paper==58?230:320,k=a4?Math.min(1,(Math.min(innerWidth,900)-60)/794):1;
+ d.innerHTML=`<div class="pvb"><div class="nh"><b>${esc(title)}</b><span class="mut">Preview</span></div><div class="pvs"><div style="width:${w*k}px;height:${(a4?1123:200)*k}px;margin:auto"><iframe sandbox="allow-same-origin" title="Preview" style="width:${w}px;height:${a4?1123:200}px;transform:scale(${k});transform-origin:0 0"></iframe></div></div><div class="btns"><button data-pv="1" class="on" style="flex:1;min-height:54px">Print</button>${save?'<button data-pv="2">Save without printing</button>':''}<button data-pv="">${save?'Cancel':'Close'}</button></div></div>`;
+ const fr=d.querySelector('iframe');if(!a4)fr.onload=()=>{const h=fr.contentDocument.documentElement.scrollHeight;fr.style.height=h+'px';fr.parentNode.style.height=h+'px'};
+ fr.srcdoc=html;d.hidden=false;d.querySelector('[data-pv="1"]').focus();
+ return new Promise(ok=>pvDone=v=>{pvDone=null;d.hidden=true;d.innerHTML='';ok(v)})}
+document.addEventListener('click',e=>{const el=e.target.closest('[data-pv]');if(el&&pvDone)pvDone(+el.dataset.pv||0)});
+document.addEventListener('keydown',e=>{if(e.key=='Escape'&&pvDone)pvDone(false)});
+const paper=(title,h)=>`<!doctype html><meta charset=utf-8><meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline'"><title>${esc(title)}</title><style>@page{margin:0}body{font:${set.paper==58?12:14}px monospace;width:${set.paper==58?48:72}mm;margin:0 auto;padding:3mm 0;color:#000;background:#fff;overflow-wrap:anywhere}table{width:100%}td{vertical-align:top}h2,h3,p{margin:6px 0}</style>${h}`;
+async function printOut(title,h,direct){
+ const html=paper(title,h);
+ if(!direct&&set.preview!==false&&!await preview(title,html))return false;
  toast('Sending to the printer…',1);
- try{const r=await(await api('print',{title,html:`<!doctype html><meta charset=utf-8><meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline'"><title>${esc(title)}</title><style>@page{margin:0}body{font:${set.paper==58?12:14}px monospace;width:${set.paper==58?48:72}mm;margin:0 auto;padding:3mm 0;color:#000;background:#fff;overflow-wrap:anywhere}table{width:100%}td{vertical-align:top}h2,h3,p{margin:6px 0}</style>${h}`})).json();
-  if(r.ok)toast('Printed.',1);else toast(/cancel/i.test(r.why||'')?'Print cancelled.':'Not printed. Check the printer in Admin > Printer.')}
- catch{toast('Not printed. No connection to the computer.')}
+ try{const r=await(await api('print',{title,html})).json();
+  if(r.ok)toast('Printed.',1);else toast(/cancel/i.test(r.why||'')?'Print cancelled.':'Not printed. Check the printer in Admin > Printer.');return!!r.ok}
+ catch{toast('Not printed. No connection to the computer.');return false}
 }
 document.addEventListener('submit',async e=>{e.preventDefault();const g=e.target.dataset.g,v=i=>$(i).value;
  if(g=='code'){code='';draw();return}
@@ -439,11 +469,12 @@ document.addEventListener('click',e=>{
  armed='';if(el.dataset.a=='jump')return $('side').scrollIntoView();
  const [a,x,y]=el.dataset.a.split('|');
  if(noteClick(a,x)||hotelClick(a,x,y))return;
+ if(a=='fullid')S.fullId=!!x;
  if(a=='delbrand')S.brand=S.brand.filter(b=>b.id!=x);
  const item=()=>S.items.find(i=>i.id==x),ord=()=>S.orders.find(o=>o.id==x);
  if(a=='tab'){tab=x;scrollTo(0,0);if(x!='Entry')bk=null;move=false;if(x!='Admin'){code='';shutAdmin()}}
  if(a=='nopass'){api('setpass',{pw:''}).then(q=>{if(!q.ok)throw 0;T='';set.lock=false;toast('Password removed.',1);draw()}).catch(()=>toast('Password not removed.'));return}
- const go=c=>{cur=c;tab='Order';move=false;find='';cat='*';scrollTo(0,0);const o=ticket();if(o&&o.hold&&!Object.values(cartNow()).some(q=>q))o.hold.forEach(h=>{cartNow()[h.id]=h.q;notes[ckey()+h.id]=h.note||''})};
+ const go=c=>{payM='';cur=c;tab='Order';move=false;find='';cat='*';scrollTo(0,0);const o=ticket();if(o&&o.hold&&!Object.values(cartNow()).some(q=>q))o.hold.forEach(h=>{cartNow()[h.id]=h.q;notes[ckey()+h.id]=h.note||''})};
  if(a=='open'){if(x=='Room'&&!stayIn(y)&&!S.orders.some(o=>isOpen(o)&&o.type=='Room'&&o.place==y))return toast('This room is vacant. Book it first.');go({type:x,place:y})}
  if(a=='new')go({type:x,place:''});
  if(a=='openid'){const o=S.orders.find(o=>o.id==x);go(tableLike(o.type)?{type:o.type,place:o.place}:{id:o.id,type:o.type,place:o.place})}
@@ -465,9 +496,9 @@ document.addEventListener('click',e=>{
   return o};
  const blank=()=>({id:uid(),no:S.orders.reduce((m,o)=>Math.max(m,o.no),0)+1,t:Date.now(),type:cur.type,place:cur.place||'',pay:'',status:'open',...(cur.type=='Room'&&stayIn(cur.place)?{stay:stayIn(cur.place).id}:{}),com:+(S.types.find(z=>z.name==cur.type)||{}).com||0,gst:+S.gst||0,disc:0,svc:0,cust:'',lines:[],kots:[]});
  // saves first, then prints what the PC really stored
- const thenPrint=(id,n,bill)=>save().then(async ok=>{const z=S.orders.find(z=>z.id==id);if(!ok||!z)return;if(n!=null){toast('KOT '+z.no+'-'+(n+1)+' sent to kitchen.',1);if(set.autoKot)await slip(z,n)}if(bill)await slip(z)});
- if(a=='settle'&&cur){const fresh=lines().length,o=commit();if(!o||!o.lines.length)return toast('Choose items first.');
-  o.pay=x;o.status='settled';o.end=Date.now();cur=null;tab='Tables';draw();thenPrint(o.id,fresh?o.kots.length-1:null).then(()=>toast('Bill #'+o.no+' closed.',1));return}
+ const thenPrint=(id,n,bill)=>save().then(async ok=>{const z=S.orders.find(z=>z.id==id);if(!ok||!z)return;if(n!=null){toast('KOT '+z.no+'-'+(n+1)+' sent to kitchen.',1);if(set.autoKot)await slip(z,n)}if(bill&&await slip(z)){const w=S.orders.find(w=>w.id==id);if(w&&isOpen(w)&&!w.billed){w.billed=true;save();redraw()}}});
+ if(a=='pm'){payM=x;draw();return}
+ if(a=='makebill'&&cur){if(!payM)return toast('Choose Cash, UPI or Pending first.');const fresh=lines().length,o=commit(),m=payM;if(!o||!o.lines.length)return toast('Choose items first.');if(o.hold&&o.hold.length)return toast('Send or remove the items on hold first.');draw();(fresh?thenPrint(o.id,o.kots.length-1):Promise.resolve()).then(()=>closeBill(o.id,m));return}
  if(a=='send'&&cur){if(!lines().length)return;const o=commit();if(cur.edit){draw();save();return}cur=null;sg=o.type=='Table'?'Tables':o.type=='Room'?'Room':'Parcel';tab='Tables';scrollTo(0,0);draw();thenPrint(o.id,o.kots.length-1);return}
  if(a=='hold'&&cur){const L=lines(),k=ckey();if(!L.length)return;let o=t;if(!o){o=blank();S.orders.push(o)}
   o.hold=L.map(l=>({id:l.id,q:l.q,note:l.note}));undo[k]={cart:{...cartNow()},notes:{}};delete carts[k];cur=null;tab='Tables';toast('Order on hold. Tap the table to open it anytime.',1)}
@@ -488,10 +519,11 @@ document.addEventListener('click',e=>{
  if(a=='addtable'){const n=$('ntab').value.replace(/[|,]/g,'').trim();if(!n)return toast('Enter a table number or name.');if(S.tables.includes(n))return toast('This table already exists.');S.tables.push(n)}
  if(a=='cancel'){const o=ord();o.status='cancel';(o.kots||[]).forEach(k=>k.done=true);if(tab=='Order'){cur=null;tab='Tables'}}
  if(a=='kot')return slip(ord(),+y);
- if(a=='print'){if(x)return slip(ord());const fresh=lines().length,o=commit();if(!o)return;o.billed=true;draw();thenPrint(o.id,fresh?o.kots.length-1:null,true);return}
+ if(a=='print'){if(x)return slip(ord());const fresh=lines().length,o=commit();if(!o)return;draw();thenPrint(o.id,fresh?o.kots.length-1:null,true);return}
  if(a=='sec'&&(x=='Connect phone'||x=='Printer')||a=='pc'){pc=null;getPc()}
+ if(a=='pvset'){api('set',{preview:set.preview===false}).catch(()=>toast('Not saved.'));return}
  if(a=='autokot'){api('set',{autoKot:!set.autoKot}).catch(()=>toast('Not saved.'));return}
- if(a=='testprint')return printOut('Test',`<h2 align=center>${esc(S.name)}</h2><p align=center>Printer is working</p>`);
+ if(a=='testprint')return printOut('Test',`<h2 align=center>${esc(S.name)}</h2><p align=center>Printer is working</p>`,true);
  if(a=='newkey'){api('newkey',{}).then(r=>r.json()).then(r=>{location.href='/?k='+r.key});return}
  if(a=='seed'&&!S.items.length)S.items=fresh().items;
  if(a=='newitem')S.items.push({id:uid(),n:Date.now(),cat:S.cats.includes(cat)?cat:S.cats[0],name:'New item',price:100,cost:0,on:true});

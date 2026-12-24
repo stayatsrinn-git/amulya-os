@@ -1,6 +1,6 @@
 {
  "name": "amulya-os",
- "version": "1.2.1",
+ "version": "1.2.2",
  "description": "Amulya OS restaurant POS",
  "main": "main.js",
  "scripts": {
