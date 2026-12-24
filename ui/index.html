@@ -55,6 +55,7 @@ form[data-g]{display:grid;gap:12px;max-width:440px;margin:18px 0}form[data-g] p{
 .ct button.on{background:var(--soft);border-color:var(--soft);color:var(--brand)}#side input[type=number]{width:74px}@media(min-width:900px){#toast{bottom:26px;margin-left:108px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .note{background:#fff8dc;border-radius:16px;padding:14px;margin-top:14px}.nh{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}textarea{width:100%;font:500 1.05rem/1.45 Inter,system-ui,sans-serif;color:var(--ink);border:1px solid #eadfb4;border-radius:13px;background:#fffdf4;padding:11px 13px;resize:vertical}textarea:focus-visible{outline:3px solid #c8963e66}.note .btns button{white-space:normal}
+.sf{font-size:.76rem;font-weight:600;color:var(--mut)}.sf input,.sf select{display:block;width:92px;margin-top:3px}.sf select{width:116px}
 .sz{display:flex;gap:5px;align-items:center;padding:5px 9px 0}.sz button{min-height:40px;padding:3px 8px;border-radius:11px;font-size:.84rem;min-width:0;flex:none}.sz button:last-child{flex:1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 6px;align-items:center;text-align:left}.sz+.ct{padding-top:6px}.gst2{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}.step{display:flex;align-items:center;gap:12px;margin-bottom:12px}.step b{font-size:1.3rem;min-width:24px;text-align:center}.py{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:12px}.py label{font-size:.86rem;font-weight:600;color:var(--mut)}.py input{width:100%;margin-top:5px}.szb{background:var(--soft);border-radius:14px;padding:12px;margin:0 0 10px}
 #pv{position:fixed;inset:0;background:#0f1115b3;z-index:8;display:grid;place-items:center;padding:16px}.pvb{background:var(--card);border-radius:24px;padding:18px;max-width:900px;min-width:min(380px,100%);max-height:calc(100dvh - 32px);display:flex;flex-direction:column}.pvs{overflow:auto;background:#e9e9ed;border-radius:14px;padding:16px;min-height:0}.pvs iframe{border:0;background:#fff;box-shadow:0 2px 12px #0003;display:block}
 </style>
@@ -68,7 +69,7 @@ function fresh(){
  return{name:'Amulya',address:'',gstin:'',gst:0,pays:['UPI','Cash'],cats:['Chinese','Continental','Beverages'],items,
  types:[{name:'Table',com:0},{name:'Room',com:0},{name:'Takeaway',com:0},{name:'Swiggy',com:0},{name:'Zomato',com:0}],
  tables:Array.from({length:20},(_,i)=>String(i+1)),rooms:['101','102','103','104','105','106'],
- hotel:{name:'',address:'',phone:'',email:'',gstin:''},rates:{},via:['Direct (Walk-in)','Mera Hotel','OYO','Booking.com'],fullId:false,nextInv:1,stays:[],rstate:[],brand:[],slips:[],stock:[],waste:[],orders:[],nid:1000,no:1};
+ hotel:{name:'',address:'',phone:'',email:'',gstin:''},rates:{},via:['Direct (Walk-in)','Mera Hotel','OYO','Booking.com'],fullId:false,nextInv:1,stk:1,stays:[],rstate:[],brand:[],slips:[],stock:[],waste:[],orders:[],nid:1000,no:1};
 }
 let S={...fresh(),items:[]},last={},ready=0,pc=null,qrFor='staff',set={},armed='',dirty=false;
 let cur=null,carts={},notes={},move=false,tab='Home',cat='*',find='',span='60 min',role='owner',type='Table',place='',range='Today',sec='Menu items';
@@ -99,7 +100,7 @@ const text=o=>o.lines.map(l=>l.q+'× '+esc(l.name)).join(', ');
 const where=o=>esc(o.type+(o.place?' '+o.place:''));
 const toast=(m,good)=>{const t=$('toast');t.className=good?'good':'';t.textContent=m;t.hidden=false;clearTimeout(t.h);t.h=setTimeout(()=>t.hidden=true,3500)};
 const COLS=['items','orders','stock','waste','stays','rstate','brand','slips'];
-const CONF=['name','address','gstin','gst','pays','cats','types','tables','rooms','hotel','rates','via','nextInv','fullId'];
+const CONF=['name','address','gstin','gst','pays','cats','types','tables','rooms','hotel','rates','via','nextInv','fullId','stk'];
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function docs(){const m={};m['config/main']=JSON.stringify(Object.fromEntries(CONF.map(k=>[k,S[k]])));COLS.forEach(c=>S[c].forEach(x=>{if(!x.id)x.id=uid();m[c+'/'+x.id]=JSON.stringify(x)}));return m}
 // Only what changed is sent. The PC refuses a change made on an old copy, so two devices never overwrite each other.
@@ -230,12 +231,12 @@ const HV={
 Home(){
  const day=t=>new Date(t).toDateString()==new Date().toDateString(),o=S.orders.filter(o=>o.status=='settled'&&day(o.end||o.t)),hp=S.stays.filter(s=>s.status!='cancel').flatMap(s=>(s.pays||[]).filter(p=>day(p.t)));
  const sale=o.reduce((s,x)=>s+total(x),0),ho=hp.reduce((s,p)=>s+p.amt,0),run=S.orders.filter(isOpen),pend=S.orders.filter(o=>o.status=='settled'&&o.pay=='Pending').reduce((s,x)=>s+total(x),0)+S.stays.filter(s=>s.status!='cancel').reduce((a,s)=>a+Math.max(0,due(s)),0);
- const occ=S.rooms.filter(stayIn),bt=S.tables.filter(p=>run.some(o=>o.type=='Table'&&o.place==p)).length,lt=S.stays.filter(s=>s.status=='in'&&late(s)),low=S.stock.filter(s=>+s.qty<=+s.min);
+ const occ=S.rooms.filter(stayIn),bt=S.tables.filter(p=>run.some(o=>o.type=='Table'&&o.place==p)).length,lt=S.stays.filter(s=>s.status=='in'&&late(s)),low=S.stock.filter(isLow);
  const split=(l,k,v)=>table(group(l,k,v));
  return `<div class="stats">${stat('Total Sale Today',rs(sale+ho),'Restaurant '+rs(sale)+' · Hotel '+rs(ho),'','hero')}${stat('Occupied Tables',bt+' / '+S.tables.length,run.length+' running orders','tab|Tables')}${stat('Occupied Rooms',occ.length+' / '+S.rooms.length,S.rooms.length-occ.length+' vacant','tab|Rooms')}${stat('Pending Payment',rs(pend),'All days','tab|Bills')}</div>
  <div class="btns">${b('+ New order','seg|Tables',1)}${b('Room service','seg|Room')}${b('+ Room booking','tab|Rooms')}</div>`+
  (lt.length?panel('Needs attention',lt.map(s=>row(`<span class="g"><b>Room ${esc(s.room)}</b> · ${esc(s.name)}</span><span class="pill p2">${late(s)}</span>${b('Open','stay|'+s.id)}`)).join('')):'')+
- (low.length?panel('Low stock',row(low.map(s=>esc(s.name||'No name')+' ('+s.qty+')').join(', '))):'')+
+ (low.length?panel('Low stock',row(low.map(s=>esc(s.name||'No name')+' ('+s.qty+(s.unit?' '+esc(s.unit):'')+')').join(', '))):'')+
  `<div class="two">${panel('Restaurant, today',split(o,x=>x.pay,total))}${panel('Hotel, today',split(hp,p=>p.m,p=>p.amt))}</div>`+panel('App update',updBox());
 },
 Rooms(){
@@ -319,6 +320,11 @@ function noteClick(a,x){
  if(a=='ntprint'){if(!t){toast('Write a note first.');return true}
   printOut('Note',`<div style="border:2px solid #000;border-radius:12px;padding:16px 10px;margin:6px 2px;text-align:center;font:700 ${nt.big?26:17}px/1.35 'Segoe UI','Nirmala UI',Arial,sans-serif;white-space:pre-wrap">${esc(t)}</div>`)}
  draw();return true}
+let sgr='',sq='';
+const isLow=s=>+s.min>0&&+s.qty<=+s.min,UNITS=['kg','gram','litre','ml','pcs','packet','bottle','box','roll','cylinder'];
+function stockList(){const q=sq.trim().toLowerCase();let g='';
+ return (o=>S.stock.slice().sort((x,y)=>o.indexOf(x.grp||'Other items')-o.indexOf(y.grp||'Other items')))([...new Set(S.stock.map(s=>s.grp||'Other items'))]).filter(s=>q?s.name.toLowerCase().includes(q):!sgr||(sgr=='low'?isLow(s):(s.grp||'Other items')==sgr)).map(s=>{const i=s.id,h=s.grp||'Other items',t=h!=g&&sgr!=h?`<h2>${esc(h)}</h2>`:'';g=h;const f=(l,k)=>`<label class="sf">${l}<input type="number" min="0" step="any" data-c="s|${i}|${k}" value="${+s[k]||''}" placeholder="0"></label>`;
+  return t+row(`<span class="g">${inp(s.name,'s|'+i+'|name','text','Item')}${isLow(s)?'<b>Low stock</b>':''}</span>${f('In stock','qty')}<label class="sf">Unit<select data-c="s|${i}|unit">${[...new Set([s.unit||'',...UNITS])].map(u=>`<option ${u==(s.unit||'')?'selected':''}>${u}</option>`).join('')}</select></label>${f('Minimum','min')}${f('Rate ₹','rate')}${b('1 wasted','waste|'+i)}${b('Remove','delstock|'+i)}`,isLow(s)?'low':'')}).join('')||row('No items here.')}
 let sect='',szo='',chg={};
 const secsOf=c=>[...new Set(S.items.filter(i=>i.cat==c&&i.sec).map(i=>i.sec))];
 const secBar=c=>{const l=secsOf(c);if(!l.includes(sect))sect='';return l.length?'<div class="cats">'+['',...l].map(x=>b(x||'All '+c,'sect|'+x,x==sect)).join('')+'</div>':''};
@@ -412,8 +418,9 @@ Admin(){
  return `<div class="cats" style="flex-wrap:wrap">${Object.keys(P).map(k=>b(k,'sec|'+k,k==sec)).join('')}</div><h2>${sec}</h2>`+(P[sec]||'')+tip('Amulya OS '+(set.ver||''));
 },
 Inventory(){
- return row('Each item: name, stock, minimum stock, purchase rate. Update stock by hand.')+
- S.stock.map((s,i)=>row(`<span class="g">${inp(s.name,'s|'+i+'|name','text','Item')}</span>${inp(s.qty,'s|'+i+'|qty','number','Stock')}${inp(s.min,'s|'+i+'|min','number','Minimum')}${inp(s.rate,'s|'+i+'|rate','number','Rate')}${b('1 wasted','waste|'+i)}${b('Remove','delstock|'+i)}${s.qty<=s.min?'<b>Low stock</b>':''}`,s.qty<=s.min?'low':'')).join('')+row(b('+ New stock item','newstock'));
+ const gs=[...new Set(S.stock.map(s=>s.grp||'Other items'))],n=S.stock.filter(isLow).length;if(sgr&&sgr!='low'&&!gs.includes(sgr))sgr='';
+ return tip('Enter how much you have, the minimum you want to keep, and the purchase rate. At or below the minimum, the item shows as low stock on Home.')+
+ `<div class="cats" style="flex-wrap:wrap">${[['','All '+S.stock.length],['low','Low stock '+n],...gs.map(g=>[g,g])].map(([k,l])=>b(l,'sgr|'+k,k==sgr)).join('')}</div><input id="sq" value="${esc(sq)}" placeholder="Search stock" aria-label="Search stock"><div id="sl">${stockList()}</div>`+row(b('+ New stock item','newstock'));
 },
 Report(){
  const o=live(),sum=f=>o.filter(f).reduce((s,x)=>s+total(x),0);
@@ -549,6 +556,7 @@ document.addEventListener('click',e=>{
  if(a=='ready'){S.orders.find(o=>o.id==x).kots[y].done=true}
  if(a=='paid'){const o=ord();if(o.pay!='Pending'&&o.pay!=y)mark(o);o.pay=y}
  if(a=='span')span=x;
+ if(a=='sgr'){sgr=x;sq='';draw();return}
  if(a=='qr')qrFor=x;
  if(a=='fav')item().fav=!item().fav;
  if(a=='delpay')S.pays.splice(x,1);
@@ -567,9 +575,9 @@ document.addEventListener('click',e=>{
  if(a=='delitem'){S.items=S.items.filter(i=>i.id!=x);}
  if(a=='newcat'){const n=$('nc').value.replace(/\|/g,'').trim();if(!n||S.cats.includes(n))return;S.cats.push(n);cat=n}
  if(a=='newtype'){const n=$('nt').value.replace(/\|/g,'').trim();if(!n||S.types.some(t=>t.name==n))return;S.types.push({name:n,com:0})}
- if(a=='newstock')S.stock.push({name:'',qty:0,min:0,rate:0});
- if(a=='delstock'){S.stock.splice(x,1)}
- if(a=='waste'){const s=S.stock[x];if(s.qty<=0)return;const n=Math.min(1,s.qty);s.qty-=n;S.waste.push({t:Date.now(),amt:n*s.rate})}
+ if(a=='newstock'){sq='';S.stock.push({name:'New item',grp:sgr&&sgr!='low'?sgr:'Other items',unit:'kg',qty:0,min:0,rate:0});if(!sgr||sgr=='low')sgr='Other items'}
+ if(a=='delstock'){S.stock=S.stock.filter(s=>s.id!=x)}
+ if(a=='waste'){const s=S.stock.find(s=>s.id==x);if(!s||!(s.qty>0))return toast('Enter the stock first.');const n=Math.min(1,s.qty);s.qty-=n;S.waste.push({t:Date.now(),amt:n*s.rate})}
  if(a=='backup')return file('amulya-backup.json',JSON.stringify(S,null,1));
  save();draw();
 });
@@ -599,12 +607,12 @@ document.addEventListener('change',e=>{
  if(a=='isec'){const i=S.items.find(i=>i.id==x);i.sec=val.replace(/\|/g,'').trim();save();calm();return}
  if(a=='catname'){const old=S.cats[x],n=val.replace(/\|/g,'').trim();if(n&&!S.cats.includes(n)){S.cats[x]=n;S.items.forEach(i=>{if(i.cat==old)i.cat=n});if(cat==old)cat=n}save();draw();return}
  if(a=='i')S.items.find(i=>i.id==x)[f]=val;
- if(a=='s')S.stock[x][f]=val;
+ if(a=='s'){const s=S.stock.find(s=>s.id==x);if(!s)return;s[f]=val}
  if(a=='com')S.types[x].com=val;
  if(a=='list')S[x]=[...new Set(val.split(/[,|]/).map(s=>s.trim()).filter(Boolean))];
- save();if(a=='s')draw();
+ save();
 });
-document.addEventListener('input',e=>{if(e.target.id=='nt'){nt.text=e.target.value;return}const c=e.target.dataset.c;if(c&&c.startsWith('bk|')&&bk&&e.target.tagName=='INPUT'&&c!='bk|inT'){bk[c.slice(3)]=e.target.value;bkSync();return}if(c&&/^b[pg]\|/.test(c)){bkIn(c,e.target.value);return}if(e.target.id=='rq'){rq=e.target.value;const p=e.target.selectionStart;draw();const n=$('rq');n.focus();n.setSelectionRange(p,p);return}if(e.target.id=='q'){find=e.target.value;$('grid').innerHTML=grid()}});
+document.addEventListener('input',e=>{if(e.target.id=='nt'){nt.text=e.target.value;return}const c=e.target.dataset.c;if(c&&c.startsWith('bk|')&&bk&&e.target.tagName=='INPUT'&&c!='bk|inT'){bk[c.slice(3)]=e.target.value;bkSync();return}if(c&&/^b[pg]\|/.test(c)){bkIn(c,e.target.value);return}if(e.target.id=='rq'){rq=e.target.value;const p=e.target.selectionStart;draw();const n=$('rq');n.focus();n.setSelectionRange(p,p);return}if(e.target.id=='sq'){sq=e.target.value;$('sl').innerHTML=stockList();return}if(e.target.id=='q'){find=e.target.value;$('grid').innerHTML=grid()}});
 setInterval(()=>{if(['Home','Tables','Kitchen','Rooms'].includes(tab))redraw()},30000);
 document.addEventListener('focusout',()=>setTimeout(()=>{if(dirty)redraw()},300));
 draw();start();

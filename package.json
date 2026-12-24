@@ -1,6 +1,6 @@
 {
  "name": "amulya-os",
- "version": "1.3.2",
+ "version": "1.4.0",
  "description": "Amulya OS restaurant POS",
  "main": "main.js",
  "scripts": {
@@ -29,6 +29,7 @@
   "files": [
    "main.js",
    "server.js",
+   "stock-list.js",
    "ui/**/*",
    "package.json",
    "!node_modules/@fontsource/**"

@@ -19,6 +19,11 @@ function openStore(dir){
  // settings added by newer versions
  const cfg=docs.get('config/main');
  if(cfg){const add={hotel:{name:'',address:'',phone:'',email:'',gstin:''},rates:{},via:SITES,nextInv:1,fullId:false};if(cfg.v.via&&WAS.includes(cfg.v.via.join()))docs.set('config/main',{v:{...add,...cfg.v,via:SITES},r:++seq});else if(Object.keys(add).some(k=>!(k in cfg.v)))docs.set('config/main',{v:{...add,...cfg.v},r:++seq})}
+ // the kitchen's raw material list is added once; items already there are left alone
+ const c2=docs.get('config/main');
+ if(c2&&!c2.v.stk){const have=new Set([...docs].filter(([p])=>p.startsWith('stock/')).map(([,d])=>String(d.v.name).trim().toLowerCase()));let n=0;
+  for(const [grp,l] of Object.entries(require('./stock-list')))for(const [name,unit] of l){const id='k'+String(++n).padStart(3,'0');if(!have.has(name.toLowerCase())&&!docs.has('stock/'+id))docs.set('stock/'+id,{v:{id,name,grp,unit,qty:0,min:0,rate:0},r:++seq})}
+  docs.set('config/main',{v:{...c2.v,stk:1},r:++seq})}
  // compact on start, one line per document
  writeSafe(file,[...docs].map(([p,d])=>JSON.stringify([{p,...d}])).join('\n')+'\n');
  let day='',fd=fs.openSync(file,'a');
