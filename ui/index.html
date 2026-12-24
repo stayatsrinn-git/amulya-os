@@ -1,4 +1,4 @@
-<!doctype html><html lang="hi-Latn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="/icon.png"><link rel="apple-touch-icon" href="/icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Amulya OS"><meta name="theme-color" content="#f5f5f7">
 <title>Amulya OS</title>
 <style>
@@ -54,9 +54,10 @@ form[data-g]{display:grid;gap:12px;max-width:440px;margin:18px 0}form[data-g] p{
 #toast{position:fixed;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);bottom:calc(104px + env(safe-area-inset-bottom,0px));background:var(--bad);color:#fff;padding:13px 20px;border-radius:15px;z-index:9;font-weight:600;box-shadow:0 10px 30px #0004}#toast.good{background:var(--dark)}#upd{display:flex;gap:12px;align-items:center;justify-content:space-between;background:#fdf3df;border-radius:16px;padding:10px 16px;margin-top:14px}
 .ct button.on{background:var(--soft);border-color:var(--soft);color:var(--brand)}#side input[type=number]{width:74px}@media(min-width:900px){#toast{bottom:26px;margin-left:108px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.note{background:#fff8dc;border-radius:16px;padding:14px;margin-top:14px}.nh{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}textarea{width:100%;font:500 1.05rem/1.45 Inter,system-ui,sans-serif;color:var(--ink);border:1px solid #eadfb4;border-radius:13px;background:#fffdf4;padding:11px 13px;resize:vertical}textarea:focus-visible{outline:3px solid #c8963e66}.note .btns button{white-space:normal}
 </style>
 </head><body>
-<nav id="nav" aria-label="Menu"></nav><div id="wrap"><div id="upd" hidden></div><header><h1 id="ttl">Amulya OS</h1><small id="state">Data jud raha hai…</small></header>
+<nav id="nav" aria-label="Menu"></nav><div id="wrap"><div id="upd" hidden></div><header><h1 id="ttl">Amulya OS</h1><small id="state">Connecting…</small></header>
 <main id="v"></main></div><div id="toast" role="status" hidden></div>
 <script>
 function fresh(){
@@ -65,10 +66,10 @@ function fresh(){
  return{name:'Amulya',address:'',gstin:'',gst:0,pays:['UPI','Cash'],cats:['Chinese','Continental','Beverages'],items,
  types:[{name:'Table',com:0},{name:'Room',com:0},{name:'Takeaway',com:0},{name:'Swiggy',com:0},{name:'Zomato',com:0}],
  tables:Array.from({length:20},(_,i)=>String(i+1)),rooms:['101','102','103','104','105','106'],
- hotel:{name:'',address:'',phone:'',email:'',gstin:''},rates:{},via:['Direct','OYO'],nextInv:1,stays:[],rstate:[],brand:[],stock:[],waste:[],orders:[],nid:1000,no:1};
+ hotel:{name:'',address:'',phone:'',email:'',gstin:''},rates:{},via:['Direct','OYO'],nextInv:1,stays:[],rstate:[],brand:[],slips:[],stock:[],waste:[],orders:[],nid:1000,no:1};
 }
 let S={...fresh(),items:[]},last={},ready=0,pc=null,qrFor='staff',set={},armed='',dirty=false;
-let cur=null,carts={},notes={},move=false,tab='Home',cat='*',find='',span='60 min',role='owner',type='Table',place='',range='Aaj',sec='Menu items';
+let cur=null,carts={},notes={},move=false,tab='Home',cat='*',find='',span='60 min',role='owner',type='Table',place='',range='Today',sec='Menu items';
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const rs=n=>'₹'+Math.round(n).toLocaleString('en-IN');
@@ -91,7 +92,7 @@ const mins=t=>Math.max(0,Math.round((Date.now()-t)/60000));
 const text=o=>o.lines.map(l=>l.q+'× '+esc(l.name)).join(', ');
 const where=o=>esc(o.type+(o.place?' '+o.place:''));
 const toast=(m,good)=>{const t=$('toast');t.className=good?'good':'';t.textContent=m;t.hidden=false;clearTimeout(t.h);t.h=setTimeout(()=>t.hidden=true,3500)};
-const COLS=['items','orders','stock','waste','stays','rstate','brand'];
+const COLS=['items','orders','stock','waste','stays','rstate','brand','slips'];
 const CONF=['name','address','gstin','gst','pays','cats','types','tables','rooms','hotel','rates','via','nextInv'];
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function docs(){const m={};m['config/main']=JSON.stringify(Object.fromEntries(CONF.map(k=>[k,S[k]])));COLS.forEach(c=>S[c].forEach(x=>{if(!x.id)x.id=uid();m[c+'/'+x.id]=JSON.stringify(x)}));return m}
@@ -110,7 +111,7 @@ function tidy(){
 function take(l){let n=0;gen++;l.forEach(({p,v,r})=>{if(r<=(rev[p]||0))return;rev[p]=r;put(p,v);if(v==null){delete last[p];delete rev[p]}else last[p]=null;n++});
  if(n){tidy();const now=docs();for(const p in last)if(last[p]===null)last[p]=now[p]}return n}
 const diff=()=>{const now=docs();return[...new Set([...Object.keys(last),...Object.keys(now)])].filter(p=>last[p]!==now[p]).map(p=>({p,j:now[p]}))};
-const link=on=>{document.querySelector('header').className=on?'':'cut';$('state').textContent=on?'Juda hua hai':'Computer se connection toota. Wahan Amulya OS khula rakhein.'};
+const link=on=>{document.querySelector('header').className=on?'':'cut';$('state').textContent=on?'Connected':'Connection to the computer lost. Keep Amulya OS open there.'};
 // resolves true once the PC has the data on its disk
 function save(){return busy||(busy=(async()=>{let ok=true;
  for(let d;(d=diff()).length;){
@@ -122,11 +123,11 @@ function save(){return busy||(busy=(async()=>{let ok=true;
     if(p.startsWith('orders/')){const o=S.orders.find(o=>o.id==v.id),w=JSON.parse(sent[p]);if(o&&w.no!=v.no){o.no=v.no;w.no=v.no;last[p]=JSON.stringify(w)}}
     if(p.startsWith('stays/')){const o=S.stays.find(o=>o.id==v.id),w=JSON.parse(sent[p]);if(o&&w.inv!=v.inv){o.inv=v.inv;w.inv=v.inv;last[p]=JSON.stringify(w)}}});un.forEach(k=>delete undo[k])}
   else{ok=false;Object.entries(undo).forEach(([k,c])=>{carts[k]=c.cart;Object.assign(notes,c.notes)});undo={};
-   toast(q.status==403?(j.locked?'Admin band hai. Password daalkar dobara karein.':'Ye kaam sirf counter se hoga.'):q.status==409?'Isi waqt doosre device se badlav hua. Taaza data aa gaya, dobara karein.':'Save nahi hua, dobara karein.');await load(true)}
+   toast(q.status==403?(j.locked?'Admin is locked. Enter the password and try again.':'This can only be done at the counter.'):q.status==409?'Another device changed this just now. Data refreshed, please try again.':'Not saved, please try again.');await load(true)}
  }
  take(later);later=[];return ok})().finally(()=>{busy=null;redraw()}))}
 async function load(force){
- const g=gen,q=await api('state');if(q.status==401){$('state').textContent='Ye link purana hai. Computer par Admin > Phone jodein se QR dobara scan karein.';throw 'key'}
+ const g=gen,q=await api('state');if(q.status==401){$('state').textContent='This link has expired. Scan the QR again from Admin > Connect phone on the computer.';throw 'key'}
  const j=await q.json();if(!force&&g!=gen)return load();const mine=force||!ready?[]:diff().map(x=>x.p),has=new Set(j.docs.map(d=>d.p));set=j.set;role=j.role;if(!boss()&&!STAFF.includes(tab))tab='Tables';upd();
  docs();
  if(!ready){COLS.forEach(c=>S[c]=[]);last={}}
@@ -135,7 +136,7 @@ async function load(force){
  tidy();const now=docs();for(const p in last)if(last[p]===null)last[p]=now[p];
  ready=1;link(true);redraw()}
 function start(){
- if(!K0){$('state').textContent='Computer par Admin > Phone jodein ka QR scan karein.';return}
+ if(!K0){$('state').textContent='Scan the QR from Admin > Connect phone on the computer.';return}
  const es=new EventSource('/api/live?k='+K0);
  es.onmessage=e=>{const m=JSON.parse(e.data);
   if(m.hi){(busy?Promise.resolve():load()).then(()=>{if(diff().length)save()}).catch(()=>{});return}
@@ -144,17 +145,17 @@ function start(){
  es.onerror=()=>{if(ready)link(false);else load().catch(()=>{});if(es.readyState==2)setTimeout(()=>location.reload(),4000)};
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ready&&!busy)load().catch(()=>{})});
 }
-const upd=()=>{const u=$('upd');u.hidden=!(set.update&&boss());if(!u.hidden)u.innerHTML=`<span>Naya version ${esc(set.update)} taiyar hai. App band karke kholne par lag jayega.</span>${b('Abhi lagayein','upnow')}`};
+const upd=()=>{const u=$('upd');u.hidden=!(set.update&&boss());if(!u.hidden)u.innerHTML=`<span>New version ${esc(set.update)} is ready. It installs when you close and reopen the app.</span>${b('Update now','upnow')}`};
 const STAFF=['Tables','Order','Kitchen'];
 async function getPc(){try{pc=await(await api('pc')).json()}catch{pc={remote:true}}redraw()}
-function redraw(){const a=document.activeElement;if(a&&(a.tagName=='INPUT'||a.tagName=='SELECT')&&$('v').contains(a)){dirty=true;return}dirty=false;draw()}
+function redraw(){const a=document.activeElement;if(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)&&$('v').contains(a)){dirty=true;return}dirty=false;draw()}
 function file(name,data){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}
-const inRange=t=>range=='Sab'||(range=='Aaj'?new Date(t).toDateString()==new Date().toDateString():Date.now()-t<(range=='30 din'?30:7)*864e5);
+const inRange=t=>range=='All'||(range=='Today'?new Date(t).toDateString()==new Date().toDateString():Date.now()-t<(range=='30 days'?30:7)*864e5);
 function group(list,key,val){const m={};list.forEach(x=>m[key(x)]=(m[key(x)]||0)+val(x));return Object.entries(m).sort((a,b)=>b[1]-a[1])}
-const table=(rows,f=rs)=>rows.map(([k,v])=>row(`<span class="g">${esc(k)}</span><b>${f(v)}</b>`)).join('')||row('Abhi koi data nahi');
+const table=(rows,f=rs)=>rows.map(([k,v])=>row(`<span class="g">${esc(k)}</span><b>${f(v)}</b>`)).join('')||row('No data yet');
 
 const IC={Home:'M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',Tables:'M4 3v7a3 3 0 0 0 6 0V3M7 3v18M17 21v-8M17 13c-2 0-3-2-3-5s1-5 3-5v10',Rooms:'M3 19V6M3 15h18v4M21 15v-3a3 3 0 0 0-3-3h-7v6M7 12a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3',Kitchen:'M6 14a4 4 0 1 1 1-7.9 5 5 0 0 1 10 0A4 4 0 1 1 18 14v6H6zM6 17h12',Bills:'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',Report:'M4 20V10M10 20V4M16 20v-7M21 20H3',Analytics:'M3 17l6-6 4 4 8-9M15 6h6v6',Inventory:'M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8',Admin:'M4 7h10M18 7h2M4 17h2M10 17h10M16 4.5v5M8 14.5v5',More:'M5 12h.01M12 12h.01M19 12h.01'};
-const NAME={Home:'Home',Tables:'Restaurant',Order:'Order',Rooms:'Bookings',Entry:'Nayi entry',Stay:'Booking',Kitchen:'Kitchen',Bills:'Bills',Report:'Report',Analytics:'Analytics',Inventory:'Stock',Admin:'Admin',More:'More'};
+const NAME={Home:'Home',Tables:'Restaurant',Order:'Order',Rooms:'Bookings',Entry:'New booking',Stay:'Booking',Kitchen:'Kitchen',Bills:'Bills',Report:'Report',Analytics:'Analytics',Inventory:'Stock',Admin:'Admin',More:'More'};
 const ic=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${k=='More'?3:1.8}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${IC[k]}"/></svg>`;
 const tip=h=>`<p class="tip">${h}</p>`,panel=(h,c)=>`<section class="panel">${h?`<h2>${h}</h2>`:''}${c}</section>`,seg=l=>`<div class="seg">${l.join('')}</div>`;
 const big=(t,a,c='on')=>`<button data-a="${esc(a)}" class="${c}" style="width:100%">${esc(t)}</button>`;
@@ -167,7 +168,7 @@ const base=s=>(+s.rate||0)*qty(s),tax=s=>base(s)*(+s.gst||0)/200,stotal=s=>Math.
 const paidOf=s=>(s.pays||[]).reduce((a,p)=>a+p.amt,0),due=s=>stotal(s)-paidOf(s);
 const outAt=s=>s.kind=='Hourly'?s.inT+(+s.hours||0)*36e5:(d=>{d.setHours(0,0,0,0);d.setDate(d.getDate()+qty(s));return +d})(new Date(s.inT));
 const dt=t=>new Date(t).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}),tm=t=>new Date(t).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}),dtt=t=>dt(t)+', '+tm(t);
-const late=s=>s.kind=='Hourly'?(Date.now()>outAt(s)?'Samay poora':''):(d=>Date.now()>d+DAY?'Check-out baaki':Date.now()>=d?'Aaj check-out':'')(outAt(s));
+const late=s=>s.kind=='Hourly'?(Date.now()>outAt(s)?'Time over':''):(d=>Date.now()>d+DAY?'Check-out overdue':Date.now()>=d?'Check-out today':'')(outAt(s));
 const rateOf=r=>+(S.rates||{})[r]||2000;
 const food=s=>S.orders.find(o=>isOpen(o)&&o.type=='Room'&&o.place==s.room);
 const invNo=s=>'INV-'+String(s.inv||0).padStart(4,'0');
@@ -178,7 +179,7 @@ const loc=t=>{const d=new Date(t-new Date(t).getTimezoneOffset()*6e4);return d.t
 const newBk=r=>({room:r,kind:'',name:'',phone:'',idType:'Aadhaar',id4:'',others:'',via:S.via[0],company:'',cgst:'',caddr:'',inT:Date.now(),nights:1,hours:'',rate:rateOf(r),custom:false,part:false,amt:'',m:''});
 const bf=(l,f,type='text',ph='',x='')=>`<label>${l}<input data-c="bk|${f}" type="${type}" value="${esc(f=='inT'?loc(bk.inT):bk[f]??'')}" placeholder="${ph}" ${x}></label>`;
 const bkCalc=()=>({...bk,gst:gstOf(bk.rate)});
-const bkTot=()=>{if(!bk.kind)return '<p class="mut">Pehle Hourly ya Day-Night chunein.</p>';const s=bkCalc();return `<div class="tot"><span class="mut">${bk.kind=='Hourly'?(bk.hours||'?')+' ghante, poori booking':qty(s)+' raat × '+rs(s.rate)} = ${rs(base(s))}<br>GST ${s.gst}% ${rs(2*tax(s))}<br>Check-out ${bk.kind=='Hourly'?(bk.hours?dtt(outAt(s)):'ghante daalein'):dt(outAt(s))}</span><b>${rs(stotal(s))}</b></div>`};
+const bkTot=()=>{if(!bk.kind)return '<p class="mut">Choose Hourly or Day-Night first.</p>';const s=bkCalc();return `<div class="tot"><span class="mut">${bk.kind=='Hourly'?(bk.hours||'?')+' hours, full booking':qty(s)+' night × '+rs(s.rate)} = ${rs(base(s))}<br>GST ${s.gst}% ${rs(2*tax(s))}<br>Check-out ${bk.kind=='Hourly'?(bk.hours?dtt(outAt(s)):'enter hours'):dt(outAt(s))}</span><b>${rs(stotal(s))}</b></div>`};
 function words(n){const a=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'],b=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
  const f=n=>n<20?a[n]:n<100?b[n/10|0]+(n%10?' '+a[n%10]:''):n<1e3?a[n/100|0]+' Hundred'+(n%100?' '+f(n%100):''):n<1e5?f(n/1e3|0)+' Thousand'+(n%1e3?' '+f(n%1e3):''):n<1e7?f(n/1e5|0)+' Lakh'+(n%1e5?' '+f(n%1e5):''):f(n/1e7|0)+' Crore'+(n%1e7?' '+f(n%1e7):'');return 'Rupees '+(f(Math.round(n))||'Zero')+' Only'}
 const money=n=>'₹'+(+n).toLocaleString('en-IN',{maximumFractionDigits:2,minimumFractionDigits:n%1?2:0});
@@ -202,10 +203,10 @@ table{width:100%;border-collapse:collapse}th{background:#111;color:#fff;text-ali
 <div class=sg><b>For ${esc(h.name||'')}</b><div class=im>${st?`<img class=st src="${st}">`:''}${sg?`<img class=si src="${sg}">`:''}</div>Authorised Signatory</div>
 <div class=ft><b>THANK YOU FOR STAYING WITH US!</b>${[h.phone&&'Ph: '+esc(h.phone),esc(h.email||'')].filter(Boolean).join(' | ')}</div>`}
 const hotelReady=()=>S.hotel.name&&S.hotel.gstin;
-async function printHotel(s){if(!hotelReady())return toast('Pehle Admin > Hotel mein hotel ka naam aur GST number daalein.');toast('Bill print ho raha hai…',1);
- try{const r=await(await api('print',{title:invNo(s),html:hotelBill(s),a4:true})).json();if(r.ok)toast('Print ho gaya.',1);else toast(/cancel/i.test(r.why||'')?'Print cancel kiya gaya.':'Print nahi hua. Admin > Printer dekhein, ya PDF banayein.')}catch{toast('Print nahi hua. Computer se connection nahi hai.')}}
-async function pdfHotel(s){if(!hotelReady())return toast('Pehle Admin > Hotel mein hotel ka naam aur GST number daalein.');toast('PDF ban raha hai…',1);
- try{const q=await api('pdf',{title:invNo(s),html:hotelBill(s)});if(!q.ok)throw 0;const a=document.createElement('a');a.href=URL.createObjectURL(await q.blob());a.download=invNo(s)+'.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}catch{toast('PDF nahi bana.')}}
+async function printHotel(s){if(!hotelReady())return toast('First add the hotel name and GST number in Admin > Hotel.');toast('Printing bill…',1);
+ try{const r=await(await api('print',{title:invNo(s),html:hotelBill(s),a4:true})).json();if(r.ok)toast('Printed.',1);else toast(/cancel/i.test(r.why||'')?'Print cancelled.':'Not printed. Check Admin > Printer, or save as PDF.')}catch{toast('Not printed. No connection to the computer.')}}
+async function pdfHotel(s){if(!hotelReady())return toast('First add the hotel name and GST number in Admin > Hotel.');toast('Creating PDF…',1);
+ try{const q=await api('pdf',{title:invNo(s),html:hotelBill(s)});if(!q.ok)throw 0;const a=document.createElement('a');a.href=URL.createObjectURL(await q.blob());a.download=invNo(s)+'.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}catch{toast('PDF could not be created.')}}
 const hotelPays=()=>S.stays.filter(s=>s.status!='cancel').flatMap(s=>(s.pays||[]).filter(p=>inRange(p.t)));
 const HV={
 Home(){
@@ -213,48 +214,48 @@ Home(){
  const sale=o.reduce((s,x)=>s+total(x),0),ho=hp.reduce((s,p)=>s+p.amt,0),run=S.orders.filter(isOpen),pend=S.orders.filter(o=>o.status=='settled'&&o.pay=='Pending').reduce((s,x)=>s+total(x),0)+S.stays.filter(s=>s.status!='cancel').reduce((a,s)=>a+Math.max(0,due(s)),0);
  const occ=S.rooms.filter(stayIn),bt=S.tables.filter(p=>run.some(o=>o.type=='Table'&&o.place==p)).length,lt=S.stays.filter(s=>s.status=='in'&&late(s)),low=S.stock.filter(s=>+s.qty<=+s.min);
  const split=(l,k,v)=>table(group(l,k,v));
- return `<div class="stats">${stat('Aaj ki kul aamdani',rs(sale+ho),'Restaurant '+rs(sale)+' · Hotel '+rs(ho),'','hero')}${stat('Bhare table',bt+' / '+S.tables.length,run.length+' order chal rahe','tab|Tables')}${stat('Bhare room',occ.length+' / '+S.rooms.length,S.rooms.length-occ.length+' khaali','tab|Rooms')}${stat('Payment baaki',rs(pend),'Sab din ka','tab|Bills')}</div>
- <div class="btns">${b('+ Naya order','seg|Tables',1)}${b('Room service','seg|Room')}${b('+ Room entry','tab|Rooms')}</div>`+
- (lt.length?panel('Dhyan dein',lt.map(s=>row(`<span class="g"><b>Room ${esc(s.room)}</b> · ${esc(s.name)}</span><span class="pill p2">${late(s)}</span>${b('Kholein','stay|'+s.id)}`)).join('')):'')+
- (low.length?panel('Stock kam hai',row(low.map(s=>esc(s.name||'Bina naam')+' ('+s.qty+')').join(', '))):'')+
- `<div class="two">${panel('Restaurant, aaj',split(o,x=>x.pay,total))}${panel('Hotel, aaj',split(hp,p=>p.m,p=>p.amt))}</div>`;
+ return `<div class="stats">${stat('Total Sale Today',rs(sale+ho),'Restaurant '+rs(sale)+' · Hotel '+rs(ho),'','hero')}${stat('Occupied Tables',bt+' / '+S.tables.length,run.length+' running orders','tab|Tables')}${stat('Occupied Rooms',occ.length+' / '+S.rooms.length,S.rooms.length-occ.length+' vacant','tab|Rooms')}${stat('Pending Payment',rs(pend),'All days','tab|Bills')}</div>
+ <div class="btns">${b('+ New order','seg|Tables',1)}${b('Room service','seg|Room')}${b('+ Room booking','tab|Rooms')}</div>`+
+ (lt.length?panel('Needs attention',lt.map(s=>row(`<span class="g"><b>Room ${esc(s.room)}</b> · ${esc(s.name)}</span><span class="pill p2">${late(s)}</span>${b('Open','stay|'+s.id)}`)).join('')):'')+
+ (low.length?panel('Low stock',row(low.map(s=>esc(s.name||'No name')+' ('+s.qty+')').join(', '))):'')+
+ `<div class="two">${panel('Restaurant, today',split(o,x=>x.pay,total))}${panel('Hotel, today',split(hp,p=>p.m,p=>p.amt))}</div>`;
 },
 Rooms(){
  const st=r=>{const s=stayIn(r);return s?(late(s)?'late':'in'):roomSt(r)||'free'},all=S.rooms.map(r=>[r,st(r)]),n=(...k)=>all.filter(x=>k.includes(x[1])).length;
- const P={free:['Khaali','p0'],in:['Bhara','p1'],clean:['Safai','p2'],repair:['Repair','p3']};
+ const P={free:['Vacant','p0'],in:['Occupied','p1'],clean:['Cleaning','p2'],repair:['Repair','p3']};
  const card=([r,k])=>{const s=stayIn(r),f=s&&food(s);
-  return `<div class="rm"><span class="n"><b>${esc(r)}</b><span class="pill ${k=='late'?'p2':P[k][1]}">${k=='late'?late(s):P[k][0]}</span></span><p>${s?`<b>${esc(s.name)}</b>${s.kind} · ${s.kind=='Hourly'?tm(outAt(s)):dt(outAt(s))} tak${f?'<br>Khana '+rs(f.lines.length?total(f):held(f)):''}${due(s)>0?'<br>Baaki '+rs(due(s)):''}`:`<b>${rs(rateOf(r))}</b>${k=='free'?'GST alag':k=='clean'?'Safai chal rahi hai':'Abhi band hai'}`}</p><div class="r">${s?b('Kholein','stay|'+s.id,1):k=='free'?b('Entry karein','entry|'+r,1)+b('Band karein','rst|'+r+'|repair'):b(k=='clean'?'Saaf ho gaya':'Theek ho gaya','rst|'+r+'|',1)}</div></div>`};
+  return `<div class="rm"><span class="n"><b>${esc(r)}</b><span class="pill ${k=='late'?'p2':P[k][1]}">${k=='late'?late(s):P[k][0]}</span></span><p>${s?`<b>${esc(s.name)}</b>${s.kind} · till ${s.kind=='Hourly'?tm(outAt(s)):dt(outAt(s))}${f?'<br>Food '+rs(f.lines.length?total(f):held(f)):''}${due(s)>0?'<br>Pending '+rs(due(s)):''}`:`<b>${rs(rateOf(r))}</b>${k=='free'?'+ GST':k=='clean'?'Being cleaned':'Not available'}`}</p><div class="r">${s?b('Open','stay|'+s.id,1):k=='free'?b('Book room','entry|'+r,1)+b('Mark repair','rst|'+r+'|repair'):b(k=='clean'?'Cleaning done':'Repair done','rst|'+r+'|',1)}</div></div>`};
  const q=rq.trim().toLowerCase(),old=S.stays.filter(s=>s.status!='in'&&(!q||(s.name+' '+s.phone+' '+s.room+' '+invNo(s)).toLowerCase().includes(q))).sort((a,b)=>b.t-a.t).slice(0,60);
- return `<div class="stats">${stat('Khaali',n('free'))}${stat('Bhare',n('in','late'))}${stat('Safai',n('clean'))}${stat('Repair',n('repair'))}</div><div class="rooms">${all.map(card).join('')}</div>
- <h2>Purani bookings</h2><input id="rq" value="${esc(rq)}" placeholder="Naam, phone, room ya bill number" aria-label="Booking dhundein"><div id="old">${old.map(oldRow).join('')||tip('Abhi koi purani booking nahi.')}</div>`;
+ return `<div class="stats">${stat('Vacant',n('free'))}${stat('Occupied',n('in','late'))}${stat('Cleaning',n('clean'))}${stat('Repair',n('repair'))}</div><div class="rooms">${all.map(card).join('')}</div>
+ <h2>Past bookings</h2><input id="rq" value="${esc(rq)}" placeholder="Name, phone, room or bill number" aria-label="Search bookings"><div id="old">${old.map(oldRow).join('')||tip('No past bookings yet.')}</div>`;
 },
 Entry(){
- if(!bk)return row('Pehle room chunein.')+b('Rooms dekhein','tab|Rooms',1);
+ if(!bk)return row('Choose a room first.')+b('View rooms','tab|Rooms',1);
  const full=stotal(bkCalc());
- return panel('Room '+esc(bk.room)+(bk.eid?' ki booking badlein':''),`<div class="pick"><button data-a="bkind|Hourly" class="${bk.kind=='Hourly'?'on':''}">Hourly<small>Kuch ghante ke liye</small></button><button data-a="bkind|Day-Night" class="${bk.kind=='Day-Night'?'on':''}">Day-Night<small>Raat ke hisaab se</small></button></div>`)+
- panel('Mehmaan',`<div class="fm">${bf('Naam *','name')}${bf('Phone *','phone','tel')}<label>ID<select data-c="bk|idType">${['Aadhaar','Driving Licence','Voter ID','Passport'].map(x=>`<option ${x==bk.idType?'selected':''}>${x}</option>`).join('')}</select></label>${bf('ID ke aakhri 4 ank','id4','text','1234','maxlength="4"')}${bf('Saath ke mehmaan','others','text','Naam, comma se alag')}<label>Booking kahan se<select data-c="bk|via">${S.via.map(x=>`<option ${x==bk.via?'selected':''}>${esc(x)}</option>`).join('')}</select></label></div>${tip('Poora ID number bill par nahi chhapta. ID ki copy apne register mein rakhein.')}`)+
- panel('Company ka bill (zaroorat ho to)',`<div class="fm">${bf('Company ka naam','company')}${bf('Unka GST number','cgst','text','15 akshar','maxlength="15"')}${bf('Company ka pata','caddr')}</div>`)+
- panel('Samay aur kiraya',`<div class="fm">${bf('Check-in','inT','datetime-local')}${bk.kind=='Hourly'?bf('Kitne ghante *','hours','number','','min="1" step="1"'):bk.kind?bf('Kitni raat *','nights','number','','min="1" step="1"'):''}</div><div class="btns">${b('Room rate '+rs(rateOf(bk.room)),'brate|0',!bk.custom)}${b('Custom rate','brate|1',bk.custom)}${bk.custom?`<input data-c="bk|rate" type="number" min="0" value="${esc(bk.rate)}" aria-label="Custom rate" style="width:150px">`:''}</div><div id="bktot">${bkTot()}</div>`)+
- (bk.eid?'':panel('Payment',`<div class="btns">${b('Poora payment','bpart|0',!bk.part)}${b('Kuch abhi, baaki baad mein','bpart|1',bk.part)}${bk.part?`<input data-c="bk|amt" type="number" min="0" value="${esc(bk.amt)}" placeholder="Kitna mila" aria-label="Kitna mila" style="width:150px">`:''}</div><div class="btns">${S.pays.map(p=>b(p,'bm|'+p,bk.m==p)).join('')}</div>`))+
- `<div class="btns">${big(bk.eid?'Badlav save karein':'Entry pakki karein','checkin')}${b('Wapas','tab|Rooms')}</div>`;
+ return panel('Room '+esc(bk.room)+(bk.eid?' · Edit booking':''),`<div class="pick"><button data-a="bkind|Hourly" class="${bk.kind=='Hourly'?'on':''}">Hourly<small>For a few hours</small></button><button data-a="bkind|Day-Night" class="${bk.kind=='Day-Night'?'on':''}">Day-Night<small>Per night</small></button></div>`)+
+ panel('Guest',`<div class="fm">${bf('Name *','name')}${bf('Phone *','phone','tel')}<label>ID<select data-c="bk|idType">${['Aadhaar','Driving Licence','Voter ID','Passport'].map(x=>`<option ${x==bk.idType?'selected':''}>${x}</option>`).join('')}</select></label>${bf('Last 4 digits of ID','id4','text','1234','maxlength="4"')}${bf('Additional guests','others','text','Names, separated by commas')}<label>Booked via<select data-c="bk|via">${S.via.map(x=>`<option ${x==bk.via?'selected':''}>${esc(x)}</option>`).join('')}</select></label></div>${tip('The full ID number is not printed on the bill. Keep a copy of the ID in your register.')}`)+
+ panel('Company bill (optional)',`<div class="fm">${bf('Company name','company')}${bf('Company GST number','cgst','text','15 characters','maxlength="15"')}${bf('Company address','caddr')}</div>`)+
+ panel('Time and rate',`<div class="fm">${bf('Check-in','inT','datetime-local')}${bk.kind=='Hourly'?bf('Hours *','hours','number','','min="1" step="1"'):bk.kind?bf('Nights *','nights','number','','min="1" step="1"'):''}</div><div class="btns">${b('Room rate '+rs(rateOf(bk.room)),'brate|0',!bk.custom)}${b('Custom rate','brate|1',bk.custom)}${bk.custom?`<input data-c="bk|rate" type="number" min="0" value="${esc(bk.rate)}" aria-label="Custom rate" style="width:150px">`:''}</div><div id="bktot">${bkTot()}</div>`)+
+ (bk.eid?'':panel('Payment',`<div class="btns">${b('Full payment','bpart|0',!bk.part)}${b('Part payment','bpart|1',bk.part)}${bk.part?`<input data-c="bk|amt" type="number" min="0" value="${esc(bk.amt)}" placeholder="Amount received" aria-label="Amount received" style="width:150px">`:''}</div><div class="btns">${S.pays.map(p=>b(p,'bm|'+p,bk.m==p)).join('')}</div>`))+
+ `<div class="btns">${big(bk.eid?'Save changes':'Confirm booking','checkin')}${b('Back','tab|Rooms')}</div>`;
 },
 Stay(){
- const s=S.stays.find(s=>s.id==stayId);if(!s)return row('Booking nahi mili.');
+ const s=S.stays.find(s=>s.id==stayId);if(!s)return row('Booking not found.');
  const f=food(s),live=s.status=='in',D=(k,v)=>v?row(`<span class="g mut">${k}</span><b>${esc(v)}</b>`):'';
  const fo=S.orders.filter(o=>o.stay==s.id&&o.status=='settled');
- return panel(`Room ${esc(s.room)} · ${esc(s.name)}`,`<span class="pill ${live?'p1':s.status=='out'?'p0':'p4'}">${live?late(s)||'Bhara':s.status=='out'?'Check-out ho gaya':'Cancelled'}</span><div class="btns">${b('Room ka bill print','hprint|'+s.id,1)}${b('PDF banayein','hpdf|'+s.id)}${live?b('Booking badlein','hedit|'+s.id):''}</div>`)+
- `<div class="two">${panel('Booking',D('Bill number',invNo(s))+D('Phone',s.phone)+D('Type',s.kind+(s.kind=='Hourly'?', '+s.hours+' ghante':', '+qty(s)+' raat'))+D('Check-in',dtt(s.inT))+D('Check-out',s.end?dtt(s.end):s.kind=='Hourly'?dtt(outAt(s)):dt(outAt(s)))+D('ID',s.id4?s.idType+' XXXX '+s.id4:'')+D('Saath mein',s.others)+D('Kahan se',s.via)+D('Company',s.company)+D('GST number',s.cgst))}
- <div>${panel('Kiraya',D(s.kind=='Hourly'?'Poori booking':qty(s)+' × '+rs(s.rate),rs(base(s)))+D('GST '+s.gst+'%',rs(2*tax(s)))+D('Kul',rs(stotal(s)))+D('Mila',rs(paidOf(s))+((s.pays||[]).length?' ('+[...new Set(s.pays.map(p=>p.m))].join(', ')+')':''))+(due(s)>0&&s.status!='cancel'?row(`<span class="g">Baaki <b>${rs(due(s))}</b></span>${S.pays.map(p=>b(p+' mila','hpay|'+s.id+'|'+p)).join('')}`):'')+(due(s)<0?row(`Zyada mila hai: ${rs(-due(s))}`):''))}
- ${live||fo.length?panel('Khane ka bill (Amulya)'.replace('Amulya',esc(S.name)),(f?row(`<span class="g">${f.lines.length?text(f):'Hold par: '+(f.hold||[]).length+' item'}</span><b>${rs(f.lines.length?total(f):held(f))}</b>`)+`<div class="btns">${f.lines.length?S.pays.map(p=>b('Bill banayein, '+p,'fbill|'+s.id+'|'+p,1)).join('')+b('Bill banayein, baaki','fbill|'+s.id+'|Pending'):''}</div>`:live?tip('Abhi koi khula order nahi.'):'')+fo.map(o=>row(`<span class="g">#${o.no} · ${esc(o.pay)}</span><b>${rs(total(o))}</b>${b('Print','print|'+o.id)}`)).join('')+(live?`<div class="btns">${b('Khana order karein','open|Room|'+s.room)}</div>`:'')):''}</div></div>`+
- (live?`<div class="btns">${big('Check-out karein','checkout|'+s.id,'dk')}${b('Booking cancel','hcancel|'+s.id)}</div>`:'');
+ return panel(`Room ${esc(s.room)} · ${esc(s.name)}`,`<span class="pill ${live?'p1':s.status=='out'?'p0':'p4'}">${live?late(s)||'Occupied':s.status=='out'?'Checked out':'Cancelled'}</span><div class="btns">${b('Print room bill','hprint|'+s.id,1)}${b('Save as PDF','hpdf|'+s.id)}${live?b('Edit booking','hedit|'+s.id):''}</div>`)+
+ `<div class="two">${panel('Booking',D('Bill number',invNo(s))+D('Phone',s.phone)+D('Type',s.kind+(s.kind=='Hourly'?', '+s.hours+' hours':', '+qty(s)+' night(s)'))+D('Check-in',dtt(s.inT))+D('Check-out',s.end?dtt(s.end):s.kind=='Hourly'?dtt(outAt(s)):dt(outAt(s)))+D('ID',s.id4?s.idType+' XXXX '+s.id4:'')+D('Additional guests',s.others)+D('Booked via',s.via)+D('Company',s.company)+D('GST number',s.cgst))}
+ <div>${panel('Room charges',D(s.kind=='Hourly'?'Full booking':qty(s)+' × '+rs(s.rate),rs(base(s)))+D('GST '+s.gst+'%',rs(2*tax(s)))+D('Total',rs(stotal(s)))+D('Received',rs(paidOf(s))+((s.pays||[]).length?' ('+[...new Set(s.pays.map(p=>p.m))].join(', ')+')':''))+(due(s)>0&&s.status!='cancel'?row(`<span class="g">Pending <b>${rs(due(s))}</b></span>${S.pays.map(p=>b(p+' received','hpay|'+s.id+'|'+p)).join('')}`):'')+(due(s)<0?row(`Extra received: ${rs(-due(s))}`):''))}
+ ${live||fo.length?panel('Food bill (Amulya)'.replace('Amulya',esc(S.name)),(f?row(`<span class="g">${f.lines.length?text(f):'On hold: '+(f.hold||[]).length+' item'}</span><b>${rs(f.lines.length?total(f):held(f))}</b>`)+`<div class="btns">${f.lines.length?S.pays.map(p=>b('Make bill, '+p,'fbill|'+s.id+'|'+p,1)).join('')+b('Make bill, Pending','fbill|'+s.id+'|Pending'):''}</div>`:live?tip('No open order.'):'')+fo.map(o=>row(`<span class="g">#${o.no} · ${esc(o.pay)}</span><b>${rs(total(o))}</b>${b('Print','print|'+o.id)}`)).join('')+(live?`<div class="btns">${b('Order food','open|Room|'+s.room)}</div>`:'')):''}</div></div>`+
+ panel('',noteBox())+(live?`<div class="btns">${big('Check out','checkout|'+s.id,'dk')}${b('Cancel booking','hcancel|'+s.id)}</div>`:'');
 },
 More(){return `<div class="more">${['Bills','Report','Analytics','Inventory','Admin'].map(k=>`<button data-a="tab|${k}">${ic(k)}${NAME[k]}</button>`).join('')}</div>`}
 };
-const oldRow=s=>row(`<span class="g"><b>${esc(s.name)}</b> · Room ${esc(s.room)}<br><span class="mut">${invNo(s)} · ${dt(s.inT)} · ${s.kind}</span></span><b>${rs(stotal(s))}</b>${s.status=='cancel'?'<span class="pill p4">Cancelled</span>':due(s)>0?'<span class="pill p1">Baaki '+rs(due(s))+'</span>':''}${b('Kholein','stay|'+s.id)}`);
+const oldRow=s=>row(`<span class="g"><b>${esc(s.name)}</b> · Room ${esc(s.room)}<br><span class="mut">${invNo(s)} · ${dt(s.inT)} · ${s.kind}</span></span><b>${rs(stotal(s))}</b>${s.status=='cancel'?'<span class="pill p4">Cancelled</span>':due(s)>0?'<span class="pill p1">Pending '+rs(due(s))+'</span>':''}${b('Open','stay|'+s.id)}`);
 function hotelClick(a,x,y){
  const s=S.stays.find(s=>s.id==x),stop=()=>{save();draw();return true};
  if(a=='seg'){sg=x;tab='Tables';draw();return true}
- if(a=='entry'){if(stayIn(x)){toast('Ye room bhara hua hai.');return true}bk=newBk(x);tab='Entry';scrollTo(0,0);draw();return true}
+ if(a=='entry'){if(stayIn(x)){toast('This room is occupied.');return true}bk=newBk(x);tab='Entry';scrollTo(0,0);draw();return true}
  if(a=='stay'){stayId=x;tab='Stay';scrollTo(0,0);draw();return true}
  if(a=='rst'){setSt(x,y||'');return stop()}
  if(a=='bkind'){bk.kind=x;draw();return true}
@@ -263,172 +264,191 @@ function hotelClick(a,x,y){
  if(a=='bm'){bk.m=x;draw();return true}
  if(a=='hedit'){bk={...newBk(s.room),...JSON.parse(JSON.stringify(s)),eid:s.id};delete bk.pays;tab='Entry';scrollTo(0,0);draw();return true}
  if(a=='checkin'){const no=m=>(toast(m),true);
-  if(!bk.kind)return no('Hourly ya Day-Night chunein.');if(!bk.name.trim())return no('Mehmaan ka naam likhein.');if(String(bk.phone).replace(/\D/g,'').length<10)return no('Phone number poora likhein.');
-  if(bk.kind=='Hourly'&&!(+bk.hours>0))return no('Kitne ghante, ye likhein.');if(bk.kind=='Day-Night'&&!(+bk.nights>0))return no('Kitni raat, ye likhein.');if(!(+bk.rate>0))return no('Kiraya likhein.');
-  const cg=bk.cgst.trim().toUpperCase();if(cg&&!/^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/.test(cg))return no('Mehmaan ka GST number sahi nahi lag raha.');
+  if(!bk.kind)return no('Choose Hourly or Day-Night.');if(!bk.name.trim())return no('Enter the guest name.');if(String(bk.phone).replace(/\D/g,'').length<10)return no('Enter the full phone number.');
+  if(bk.kind=='Hourly'&&!(+bk.hours>0))return no('Enter the number of hours.');if(bk.kind=='Day-Night'&&!(+bk.nights>0))return no('Enter the number of nights.');if(!(+bk.rate>0))return no('Enter the room rate.');
+  const cg=bk.cgst.trim().toUpperCase();if(cg&&!/^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/.test(cg))return no('The company GST number does not look right.');
   const f={room:bk.room,kind:bk.kind,name:bk.name.trim(),phone:String(bk.phone).trim(),idType:bk.idType,id4:String(bk.id4).trim().slice(-4),others:bk.others,via:bk.via,company:bk.company.trim(),cgst:cg,caddr:bk.caddr,inT:+bk.inT,nights:Math.round(+bk.nights)||1,hours:+bk.hours||0,rate:+bk.rate,custom:bk.custom,gst:gstOf(bk.rate)};
-  if(bk.eid){const o=S.stays.find(s=>s.id==bk.eid);(o.edits=o.edits||[]).push({t:Date.now(),was:stotal(o)});Object.assign(o,f);stayId=o.id;bk=null;tab='Stay';toast('Booking badal gayi.',1);return stop()}
-  const amt=bk.part?+bk.amt||0:stotal(f);if(amt>stotal(f))return no('Payment kul rakam se zyada hai.');if(amt>0&&!bk.m)return no('Payment kaise mila, ye chunein.');
-  if(stayIn(bk.room))return no('Ye room abhi bhar gaya hai.');
+  if(bk.eid){const o=S.stays.find(s=>s.id==bk.eid);(o.edits=o.edits||[]).push({t:Date.now(),was:stotal(o)});Object.assign(o,f);stayId=o.id;bk=null;tab='Stay';toast('Booking updated.',1);return stop()}
+  const amt=bk.part?+bk.amt||0:stotal(f);if(amt>stotal(f))return no('Payment is more than the total.');if(amt>0&&!bk.m)return no('Choose the payment method.');
+  if(stayIn(bk.room))return no('This room has just been booked.');
   const n={id:uid(),t:Date.now(),status:'in',inv:0,pays:amt>0?[{t:Date.now(),amt,m:bk.m}]:[],...f},was=bk;S.stays.push(n);setSt(n.room,'');bk=null;stayId=n.id;tab='Stay';scrollTo(0,0);draw();
-  save().then(ok=>{if(ok)toast('Entry ho gayi. Bill '+invNo(S.stays.find(s=>s.id==n.id)||n)+'.',1);else{bk=was;tab='Entry';draw()}});return true}
+  save().then(ok=>{if(ok)toast('Room booked. Bill '+invNo(S.stays.find(s=>s.id==n.id)||n)+'.',1);else{bk=was;tab='Entry';draw()}});return true}
  if(a=='hprint'){printHotel(s);return true}
  if(a=='hpdf'){pdfHotel(s);return true}
- if(a=='hpay'){s.pays=[...(s.pays||[]),{t:Date.now(),amt:due(s),m:y}];toast('Payment likh liya.',1);return stop()}
- if(a=='fbill'){const o=food(s);if(!o||!o.lines.length)return true;if((o.hold||[]).length){toast('Hold par rakhe item hain. Pehle order kholkar KOT bhejein ya hatayein.');return true}o.pay=y;o.status='settled';o.end=Date.now();o.stay=s.id;const id=o.id;draw();save().then(ok=>{const z=S.orders.find(z=>z.id==id);if(ok&&z)slip(z)});return true}
- if(a=='checkout'){if(food(s)){toast('Pehle khane ka bill banayein.');return true}if(due(s)>0){toast('Room ka '+rs(due(s))+' baaki hai. Pehle payment lein.');return true}s.status='out';s.end=Date.now();setSt(s.room,'clean');toast('Check-out ho gaya. Room '+s.room+' safai mein hai.',1);return stop()}
- if(a=='hcancel'){if(food(s)){toast('Pehle khane ka bill banayein.');return true}s.status='cancel';s.end=Date.now();tab='Rooms';return stop()}
- if(a=='upnow'){api('update',{}).catch(()=>{});toast('App band hokar naya version laga raha hai…',1);return true}
+ if(a=='hpay'){s.pays=[...(s.pays||[]),{t:Date.now(),amt:due(s),m:y}];toast('Payment recorded.',1);return stop()}
+ if(a=='fbill'){const o=food(s);if(!o||!o.lines.length)return true;if((o.hold||[]).length){toast('Some items are on hold. Open the order and send the KOT or remove them first.');return true}o.pay=y;o.status='settled';o.end=Date.now();o.stay=s.id;const id=o.id;draw();save().then(ok=>{const z=S.orders.find(z=>z.id==id);if(ok&&z)slip(z)});return true}
+ if(a=='checkout'){if(food(s)){toast('Make the food bill first.');return true}if(due(s)>0){toast('Room payment of '+rs(due(s))+' is pending. Collect it first.');return true}s.status='out';s.end=Date.now();setSt(s.room,'clean');toast('Checked out. Room '+s.room+' is marked for cleaning.',1);return stop()}
+ if(a=='hcancel'){if(food(s)){toast('Make the food bill first.');return true}s.status='cancel';s.end=Date.now();tab='Rooms';return stop()}
+ if(a=='upnow'){api('update',{}).catch(()=>{});toast('Restarting to install the new version…',1);return true}
 }
 
+// A small slip with the user's own words, printed apart from the bill on the receipt printer
+let nt={open:false,text:'',big:true};
+const QUICK=['Thank you! Visit again','Happy Birthday!','Happy Anniversary!','Made with love. Enjoy your meal!'];
+const noteBox=()=>!nt.open?`<div class="btns">${b('✎ Note slip','ntopen')}</div>`:`<div class="note"><div class="nh"><b>Note slip</b>${b('Close','ntopen')}</div><textarea id="nt" rows="4" maxlength="400" placeholder="Write anything, e.g. Thank you Sharma ji!" aria-label="Note">${esc(nt.text)}</textarea><div class="btns">${QUICK.map((q,i)=>b(q,'ntq|'+i)).join('')}${S.slips.map(x=>b(x.text.length>28?x.text.slice(0,27)+'…':x.text,'nts|'+x.id)+(boss()?b('×','ntdel|'+x.id):'')).join('')}</div><div class="btns">${b('Big','ntbig|1',nt.big)}${b('Small','ntbig|',!nt.big)}${boss()?b('Save for next time','ntsave'):''}</div><button data-a="ntprint" class="dk" style="width:100%;margin-top:11px">Print note</button></div>`;
+function noteClick(a,x){
+ if(!/^nt/.test(a))return false;
+ if(a=='ntopen')nt.open=!nt.open;
+ if(a=='ntq')nt.text=QUICK[x];
+ if(a=='nts')nt.text=(S.slips.find(s=>s.id==x)||nt).text;
+ if(a=='ntbig')nt.big=!!x;
+ const t=nt.text.trim();
+ if(a=='ntsave'){if(!t){toast('Write a note first.');return true}if(!S.slips.some(s=>s.text==t))S.slips.push({id:uid(),text:t});toast('Note saved.',1);save()}
+ if(a=='ntdel'){S.slips=S.slips.filter(s=>s.id!=x);save()}
+ if(a=='ntprint'){if(!t){toast('Write a note first.');return true}
+  printOut('Note',`<div style="border:2px solid #000;border-radius:12px;padding:16px 10px;margin:6px 2px;text-align:center;font:700 ${nt.big?26:17}px/1.35 'Segoe UI','Nirmala UI',Arial,sans-serif;white-space:pre-wrap">${esc(t)}</div>`)}
+ draw();return true}
 function grid(){
  const cart=cartNow(),q=find.trim().toLowerCase();
- return S.items.filter(i=>q?i.name.toLowerCase().includes(q):cat=='*'||(cat=='★'?i.fav:i.cat==cat)).map(i=>`<div class="c ${i.on?'':'off'} ${cart[i.id]?'has':''}"><button class="ph" ${i.on?`data-a="add|${i.id}"`:'disabled'} aria-label="${esc(i.name)} jodein" ${/^data:image\/jpeg;base64,[\w+/=]+$/.test(i.img||'')?`style="background-image:url(${i.img})"`:''}>${i.img?'':esc(i.name.trim().charAt(0).toUpperCase())}<em>${rs(i.price)}</em></button><span class="nm">${esc(i.name)}</span><span class="ct">${i.on?(cart[i.id]?b('−','sub|'+i.id)+`<b>${cart[i.id]}</b>`:'')+b('+','add|'+i.id):''}${cart[i.id]?'':b(i.on?'On':'Off','tog|'+i.id,i.on)}</span></div>`).join('')||row('Koi item nahi mila.')}
+ return S.items.filter(i=>q?i.name.toLowerCase().includes(q):cat=='*'||(cat=='★'?i.fav:i.cat==cat)).map(i=>`<div class="c ${i.on?'':'off'} ${cart[i.id]?'has':''}"><button class="ph" ${i.on?`data-a="add|${i.id}"`:'disabled'} aria-label="${esc(i.name)}" ${/^data:image\/jpeg;base64,[\w+/=]+$/.test(i.img||'')?`style="background-image:url(${i.img})"`:''}>${i.img?'':esc(i.name.trim().charAt(0).toUpperCase())}<em>${rs(i.price)}</em></button><span class="nm">${esc(i.name)}</span><span class="ct">${i.on?(cart[i.id]?b('−','sub|'+i.id)+`<b>${cart[i.id]}</b>`:'')+b('+','add|'+i.id):''}${cart[i.id]?'':b(i.on?'On':'Off','tog|'+i.id,i.on)}</span></div>`).join('')||row('No items found.')}
 const V={...HV,
 Tables(){
  const at=(type,p)=>S.orders.find(o=>isOpen(o)&&o.type==type&&o.place==p);
- const tile=(type,p,sub)=>{const o=at(type,p);return `<button class="t ${o?(o.billed?'bill':o.lines.length?'run':'hold'):''}" data-a="${esc('open|'+type+'|'+p)}"><b>${esc(p)}</b><small>${o?(o.lines.length?rs(total(o)):'Hold '+rs(held(o)))+'<br>'+mins(o.t)+' min':sub||'Khaali'}</small></button>`};
+ const tile=(type,p,sub)=>{const o=at(type,p);return `<button class="t ${o?(o.billed?'bill':o.lines.length?'run':'hold'):''}" data-a="${esc('open|'+type+'|'+p)}"><b>${esc(p)}</b><small>${o?(o.billed?'Bill printed':o.lines.length?'Occupied':'On hold')+'<br>'+rs(o.lines.length?total(o):held(o))+' · '+mins(o.t)+' min':sub||'Vacant'}</small></button>`};
  const others=S.orders.filter(o=>isOpen(o)&&!tableLike(o.type)),rm=S.rooms.filter(p=>stayIn(p)||at('Room',p));
  const n=t=>{const c=t=='Parcel'?others.length:S.orders.filter(o=>isOpen(o)&&o.type==t).length;return c?' · '+c:''};
  const bar=seg([['Table','Tables'],['Room','Room Service'],['Parcel','Parcel']].map(([k,l])=>b(l+n(k),'seg|'+(k=='Table'?'Tables':k),sg==(k=='Table'?'Tables':k))));
- if(sg=='Room')return bar+(rm.length?tip('Sirf bhare hue room. Room chunkar khana order karein.')+`<div class="floor">${rm.map(p=>tile('Room',p,boss()&&stayIn(p)?esc(stayIn(p).name):'Order lein')).join('')}</div>`:panel('Koi room bhara nahi hai',tip('Mehmaan ki entry hote hi uska room yahan dikhega.')+(boss()?b('Bookings kholein','tab|Rooms',1):'')));
- if(sg=='Parcel')return bar+`<div class="btns">${S.types.filter(t=>!tableLike(t.name)).map(t=>b('+ '+t.name,'new|'+t.name)).join('')}</div>`+(others.map(o=>row(`<span class="g"><b>#${o.no} ${esc(o.type)}</b>${o.cust?' · '+esc(o.cust):''}<br><span class="mut">${o.lines.length?rs(total(o)):'Hold '+rs(held(o))} · ${mins(o.t)} min</span></span>${b('Kholein','openid|'+o.id,true)}`)).join('')||tip('Abhi koi parcel order nahi chal raha.'));
- return bar+`<div class="floor">${S.tables.map(p=>tile('Table',p)).join('')}</div>`+tip('Hara: order chal raha hai. Peela: hold par, kitchen ko nahi gaya. Laal: bill ban gaya, payment baaki.')+
- (boss()?row('<span class="g"><input id="ntab" placeholder="Naya table, jaise 21 ya G1" aria-label="Naya table"></span>'+b('+ Table jodein','addtable')):'');
+ if(sg=='Room')return bar+(rm.length?tip('Occupied rooms only. Choose a room to order food.')+`<div class="floor">${rm.map(p=>tile('Room',p,boss()&&stayIn(p)?esc(stayIn(p).name):'Take order')).join('')}</div>`:panel('No occupied rooms',tip('A room appears here once a guest is checked in.')+(boss()?b('Open bookings','tab|Rooms',1):'')));
+ if(sg=='Parcel')return bar+`<div class="btns">${S.types.filter(t=>!tableLike(t.name)).map(t=>b('+ '+t.name,'new|'+t.name)).join('')}</div>`+(others.map(o=>row(`<span class="g"><b>#${o.no} ${esc(o.type)}</b>${o.cust?' · '+esc(o.cust):''}<br><span class="mut">${o.lines.length?rs(total(o)):'Hold '+rs(held(o))} · ${mins(o.t)} min</span></span>${b('Open','openid|'+o.id,true)}`)).join('')||tip('No running parcel orders.'));
+ return bar+`<div class="floor">${S.tables.map(p=>tile('Table',p)).join('')}</div>`+noteBox()+tip('Green: occupied. Yellow: on hold, not sent to kitchen. Red: bill printed, payment pending.')+
+ (boss()?row('<span class="g"><input id="ntab" placeholder="New table, e.g. 21 or G1" aria-label="New table"></span>'+b('+ Add table','addtable')):'');
 },
 Order(){
- if(!cur)return row('Pehle table chunein.')+b('Tables kholein','tab|Tables',true);
+ if(!cur)return row('Choose a table first.')+b('Open tables','tab|Tables',true);
  const o=ticket(),cart=cartNow(),name=o?where(o):esc(cur.type+' '+(cur.place||''));
  const run=S.orders.filter(x=>isOpen(x)&&x!==o);
- const menu=(run.length&&!cur.edit?'<div class="cats">'+run.map(x=>b(x.type+(x.place?' '+x.place:' #'+x.no)+' · '+rs(x.lines.length?total(x):held(x)),'openid|'+x.id)).join('')+'</div>':'')+'<div class="cats">'+[['*','Sab'],['★','★ Favourite'],...S.cats.map(c=>[c,c])].map(([k,n])=>b(n,'cat|'+k,k==cat)).join('')+'</div>'+`<input id="q" value="${esc(find)}" placeholder="Poore menu mein item dhundein" aria-label="Item dhundein"><div class="menu" id="grid">${grid()}</div>`;
+ const menu=(run.length&&!cur.edit?'<div class="cats">'+run.map(x=>b(x.type+(x.place?' '+x.place:' #'+x.no)+' · '+rs(x.lines.length?total(x):held(x)),'openid|'+x.id)).join('')+'</div>':'')+'<div class="cats">'+[['*','All'],['★','★ Favourite'],...S.cats.map(c=>[c,c])].map(([k,n])=>b(n,'cat|'+k,k==cat)).join('')+'</div>'+`<input id="q" value="${esc(find)}" placeholder="Search the full menu" aria-label="Search items"><div class="menu" id="grid">${grid()}</div>`;
  const L=lines();
  let side=`<h2>${name}${o?' · #'+o.no:''}</h2>`;
  const n=L.reduce((s,l)=>s+l.q,0);
- if(cur.edit&&!o)return row('Ye bill nahi mila.');
- if(cur.edit)side=`<h2>Bill #${o.no} badal rahe hain · ${name}</h2>`;
- if(L.length)side+=L.map(l=>row(`<span class="g">${l.q} × ${esc(l.name)}${cur.edit?'':`<input data-c="note|${l.id}" value="${esc(notes[ckey()+l.id]||'')}" placeholder="Note: kam teekha" aria-label="Note">`}</span><b>${rs(l.q*l.price)}</b>${b('−','sub|'+l.id)}`)).join('')+
-  (cur.edit?row(b('Ye item bill mein jodein','send',true)):row(b('KOT & Hold','send',true).replace('<button','<button style="flex:1"')+b('Bina KOT hold','hold')));
+ if(cur.edit&&!o)return row('Bill not found.');
+ if(cur.edit)side=`<h2>Editing bill #${o.no} · ${name}</h2>`;
+ if(L.length)side+=L.map(l=>row(`<span class="g">${l.q} × ${esc(l.name)}${cur.edit?'':`<input data-c="note|${l.id}" value="${esc(notes[ckey()+l.id]||'')}" placeholder="Note: less spicy" aria-label="Note">`}</span><b>${rs(l.q*l.price)}</b>${b('−','sub|'+l.id)}`)).join('')+
+  (cur.edit?row(b('Add to bill','send',true)):row(b('KOT & Hold','send',true).replace('<button','<button style="flex:1;min-height:54px"')+b('Hold without KOT','hold')));
  const mine=boss();
  if(o&&o.lines.length){
-  side+=(cur.edit?'':'<h2>Kitchen ko bheja gaya</h2>')+o.lines.map((l,i)=>row(`<span class="g">${l.q} × ${esc(l.name)}</span><b>${rs(l.q*l.price)}</b>${mine?b('1 hatayein','void|'+i):''}`)).join('')+
+  side+=(cur.edit?'':'<h2>Sent to kitchen</h2>')+o.lines.map((l,i)=>row(`<span class="g">${l.q} × ${esc(l.name)}</span><b>${rs(l.q*l.price)}</b>${mine?b('Remove 1','void|'+i):''}`)).join('')+
   (mine?row(`<span class="g">Discount</span>${inp(o.disc||0,'disc','number','Discount')}${b('₹','discp|0',!o.discP)}${b('%','discp|1',o.discP)}`)+
   row(`<span class="g">Service charge %</span>${inp(o.svc||0,'svc','number','Service charge')}`):'')+
-  row(`<span class="g">Customer naam / phone</span><span class="g">${inp(o.cust||'','cust','text','Zaroori nahi')}</span>`)+
+  row(`<span class="g">Customer name / phone</span><span class="g">${inp(o.cust||'','cust','text','Optional')}</span>`)+
   row(`<span class="g">Subtotal ${rs(sub(o))}${less(o)?'<br>Discount −'+rs(less(o)):''}${svc(o)?'<br>Service charge '+rs(svc(o)):''}${+o.gst?'<br>GST '+o.gst+'% '+rs(net(o)*o.gst/100):''}</span><b style="font-size:1.4rem">Total ${rs(total(o))}</b>`)}
- if(cur.edit)return `<div class="cols"><div>${menu}</div><div id="side">${side}${row(b('Badlav poora hua','editdone',true)+b('Bill print','print|'+o.id))}${row('Payment'+[...S.pays,'Pending'].map(p=>b(p,'paid|'+o.id+'|'+p,o.pay==p)).join(''))}</div></div>`;
- if((o&&o.lines.length)||(mine&&L.length))side+=row(b('Bill print karein','print',true)+(mine?[...S.pays.map(p=>b(p+' mila','settle|'+p)),b('Payment pending','settle|Pending')].join(''):''))+(mine&&L.length?row('Bill ya payment dabane par naye items ka KOT apne aap kitchen ko chala jayega.'):'')+(mine?'':row('Payment aur bill mein badlav counter par hoga.'));
- if(o){side+=row(b(move?'Naya table ya room neeche chunein':'Table badlein','move')+(mine?b('Order cancel','cancel|'+o.id):''));
+ if(cur.edit)return `<div class="cols"><div>${menu}</div><div id="side">${side}${row(b('Done editing','editdone',true)+b('Bill print','print|'+o.id))}${row('Payment'+[...S.pays,'Pending'].map(p=>b(p,'paid|'+o.id+'|'+p,o.pay==p)).join(''))}</div></div>`;
+ const quick=!tableLike(cur.type),sent=o&&o.lines.length;
+ if(L.length&&!quick)side+=tip(sent?'Send the new items first, then close the bill.':'KOT & Hold prints the KOT and keeps the '+cur.type.toLowerCase()+' occupied until you take payment.');
+ else if(sent||(mine&&L.length))side+='<h2>Close bill</h2>'+row(b('Print bill','print',true)+(mine?[...S.pays.map(p=>b(p+' received','settle|'+p)),b('Payment pending','settle|Pending')].join(''):''))+tip(mine?'Choosing a payment closes the bill and frees the table.':'Payments and bill changes are done at the counter.');
+ side+=noteBox();
+ if(o){side+=row(b(move?'Choose the new table or room below':'Change table','move')+(mine?b('Cancel order','cancel|'+o.id):''));
   if(move)side+=row([...S.tables.map(p=>['Table',p]),...S.rooms.filter(stayIn).map(p=>['Room',p])].filter(([t,p])=>!S.orders.some(x=>isOpen(x)&&x.type==t&&x.place==p)).map(([t,p])=>b(t+' '+p,'moveto|'+t+'|'+p)).join(''));
- }else if(!L.length)side+=row('Menu se item chunein.');
- return `<div class="cols"><div>${menu}</div><div id="side">${side}</div></div>`+(n?`<button class="jump on" data-a="jump">${n} item · ${rs(L.reduce((s,l)=>s+l.q*l.price,0))} · Order dekhein ↓</button>`:'');
+ }else if(!L.length)side+=row('Choose items from the menu.');
+ return `<div class="cols"><div>${menu}</div><div id="side">${side}</div></div>`+(n?`<button class="jump on" data-a="jump">${n} item · ${rs(L.reduce((s,l)=>s+l.q*l.price,0))} · View order ↓</button>`:'');
 },
 Kitchen(){
  return S.orders.filter(o=>o.status!='cancel').flatMap(o=>(o.kots||[]).map((k,i)=>({o,k,i}))).filter(x=>!x.k.done).sort((a,z)=>a.k.t-z.k.t)
- .map(({o,k,i})=>row(`<span class="g"><b>${where(o)} · KOT ${o.no}-${i+1}</b> · ${mins(k.t)} min<br>${k.lines.map(l=>l.q+'× '+esc(l.name)+(l.note?' ('+esc(l.note)+')':'')).join('<br>')}</span>${b('KOT print','kot|'+o.id+'|'+i)+b('Ready','ready|'+o.id+'|'+i,true)}`)).join('')||row('Koi KOT pending nahi.');
+ .map(({o,k,i})=>row(`<span class="g"><b>${where(o)} · KOT ${o.no}-${i+1}</b> · ${mins(k.t)} min<br>${k.lines.map(l=>l.q+'× '+esc(l.name)+(l.note?' ('+esc(l.note)+')':'')).join('<br>')}</span>${b('Print KOT','kot|'+o.id+'|'+i)+b('Ready','ready|'+o.id+'|'+i,true)}`)).join('')||row('No pending KOTs.');
 },
 Bills(){
- const one=o=>row(`<span class="g"><b>#${o.no} · ${where(o)}</b> ${new Date(o.t).toLocaleString('en-IN')}<br>${text(o)}<br><b>${rs(total(o))}</b> · ${o.status=='cancel'?'Cancelled':esc(o.pay)}${o.cust?' · '+esc(o.cust):''}${o.edits?'<br>Bill '+o.edits.length+' baar badla. Pehle '+rs(o.edits[0].was)+' tha.':''}</span>${o.status=='cancel'?'':(o.pay=='Pending'?S.pays.map(p=>b(p+' mila','paid|'+o.id+'|'+p)).join(''):'')+b('Edit','edit|'+o.id)+b('Print','print|'+o.id)+b('Cancel','cancel|'+o.id)}`);
+ const one=o=>row(`<span class="g"><b>#${o.no} · ${where(o)}</b> ${new Date(o.t).toLocaleString('en-IN')}<br>${text(o)}<br><b>${rs(total(o))}</b> · ${o.status=='cancel'?'Cancelled':esc(o.pay)}${o.cust?' · '+esc(o.cust):''}${o.edits?'<br>Edited '+o.edits.length+' time(s). Was '+rs(o.edits[0].was)+'.':''}</span>${o.status=='cancel'?'':(o.pay=='Pending'?S.pays.map(p=>b(p+' received','paid|'+o.id+'|'+p)).join(''):'')+b('Edit','edit|'+o.id)+b('Print','print|'+o.id)+b('Cancel','cancel|'+o.id)}`);
  const all=S.orders.filter(o=>!isOpen(o)).reverse(),p=all.filter(o=>o.pay=='Pending'&&o.status!='cancel');
- const ok=o=>span=='Sab'||(span=='Aaj'?new Date(o.end||o.t).toDateString()==new Date().toDateString():Date.now()-(o.end||o.t)<36e5);
- return '<h2>Pending payment: '+rs(p.reduce((s,o)=>s+total(o),0))+'</h2>'+p.map(one).join('')+S.stays.filter(s=>s.status!='cancel'&&due(s)>0).map(oldRow).join('')+'<h2>Band ho chuke bills</h2>'+seg(['60 min','Aaj','Sab'].map(x=>b(x=='60 min'?'Pichhle 60 minute':x,'span|'+x,x==span)))+(all.filter(o=>!p.includes(o)&&ok(o)).slice(0,150).map(one).join('')||row('Is samay mein koi bill nahi.'));
+ const ok=o=>span=='All'||(span=='Today'?new Date(o.end||o.t).toDateString()==new Date().toDateString():Date.now()-(o.end||o.t)<36e5);
+ return '<h2>Pending Payment: '+rs(p.reduce((s,o)=>s+total(o),0))+'</h2>'+p.map(one).join('')+S.stays.filter(s=>s.status!='cancel'&&due(s)>0).map(oldRow).join('')+'<h2>Closed bills</h2>'+seg(['60 min','Today','All'].map(x=>b(x=='60 min'?'Last 60 minutes':x,'span|'+x,x==span)))+(all.filter(o=>!p.includes(o)&&ok(o)).slice(0,150).map(one).join('')||row('No bills in this period.'));
 },
 Admin(){
- if(code)return `<form data-g="code"><h2>Ye recovery code likh lein</h2><p style="font:700 2.2rem 'Space Grotesk',sans-serif;letter-spacing:.08em">${esc(code)}</p><p>Password bhoolne par computer par isi code se Admin khulega. Ye dobara nahi dikhega.</p><button class="on">Likh liya</button></form>`;
- if(set.lock&&!T)return '<form data-g="unlock"><h2>Admin ka password daalein</h2><input id="p1" type="password" autocomplete="off" placeholder="Password" aria-label="Password"><button class="on">Admin kholein</button><p>Password bhool gaye? Computer par yahan apna 8 ank ka recovery code daalein.</p></form>';
+ if(code)return `<form data-g="code"><h2>Write down this recovery code</h2><p style="font:700 2.2rem 'Space Grotesk',sans-serif;letter-spacing:.08em">${esc(code)}</p><p>If you forget the password, this code opens Admin on the computer. It will not be shown again.</p><button class="on">I have written it down</button></form>`;
+ if(set.lock&&!T)return '<form data-g="unlock"><h2>Enter Admin password</h2><input id="p1" type="password" autocomplete="off" placeholder="Password" aria-label="Password"><button class="on">Open Admin</button><p>Forgot the password? Enter your 8-digit recovery code here on the computer.</p></form>';
  const P={};
  const ac=S.cats.includes(cat)?cat:S.cats[0];
- P['Menu items']=row(S.cats.map(c=>b(c,'cat|'+c,c==ac)).join(''))+row('Har item: photo, naam, bechne ka rate, lagat (cost). ★ dabane se item Favourite mein aata hai.')+
- S.items.filter(i=>i.cat==ac).map(i=>row(`${i.img?`<img class="thumb" src="${esc(i.img)}" alt="">`:''}<label class="f">Photo<input type="file" accept="image/*" data-c="photo|${i.id}"></label>${b('★','fav|'+i.id,i.fav)}<span class="g">${inp(i.name,'i|'+i.id+'|name','text','Naam')}</span>${inp(i.price,'i|'+i.id+'|price','number','Rate')}${inp(i.cost,'i|'+i.id+'|cost','number','Lagat')}${b('Hatao','delitem|'+i.id)}`)).join('')+row(b('+ Naya item','newitem'));
- P['Categories']=S.cats.map((c,i)=>row(`<span class="g">${inp(c,'catname|'+i,'text','Category')}</span>${b('Hatao','delcat|'+i)}`)).join('')+row(`<span class="g"><input id="nc" placeholder="Category ka naam"></span>${b('Jodo','newcat')}`);
- P['Payment']=row('Bill band karte waqt ye button dikhenge. Pending hamesha rehta hai.')+S.pays.map((p,i)=>row(`<span class="g">${esc(p)}</span>${S.pays.length>1?b('Hatao','delpay|'+i):''}`)).join('')+row(`<span class="g"><input id="np" placeholder="Jaise PhonePe, Google Pay, Card" aria-label="Naya payment"></span>${b('Jodo','newpay')}`);
- P['Order types']=row('Naam ke saamne commission % likhein')+S.types.map((t,i)=>row(`<span class="g">${esc(t.name)}</span>${inp(t.com,'com|'+i,'number','Commission %')}`)).join('')+row(`<span class="g"><input id="nt" placeholder="Naya order type"></span>${b('Jodo','newtype')}`);
- P['Tables aur rooms']=row('Numbers comma se alag likhein')+row('Tables'+inp(S.tables.join(', '),'list|tables'))+row('Rooms'+inp(S.rooms.join(', '),'list|rooms'));
- P['Restaurant aur backup']=row('Bill par naam'+inp(S.name||'Amulya','name'))+row('Address'+inp(S.address||'','conf|address'))+row('GSTIN (agar hai)'+inp(S.gstin||'','conf|gstin'))+row('GST %'+inp(S.gst||0,'conf|gst','number','GST'))+row(b('Backup download karein','backup')+'<label>Backup wapas laayein <input type="file" accept=".json" data-c="restore"></label>');
- const hf=(l,k,ph='')=>`<label>${l}<input data-c="hotel|${k}" value="${esc(S.hotel[k]||'')}" placeholder="${ph}"></label>`,bi=(k,l)=>`${pic(k)?`<img class="br" src="${pic(k)}" alt="${l}">`:''}<label class="f">${l} lagayein<input type="file" accept="image/*" data-c="brand|${k}"></label>${pic(k)?b('Hatao','delbrand|'+k):''}`;
- P['Hotel']=panel('Setup file',tip('Chat se mili setup file yahan lagayein. Neeche ki saari jaankari, sign aur stamp apne aap bhar jayenge.')+'<label class="f">Setup file chunein<input type="file" accept=".json" data-c="setup"></label>')+
-  panel('Hotel ke bill par',`<div class="fm">${hf('Hotel ka naam','name')}${hf('Pata','address')}${hf('Phone','phone')}${hf('Email','email')}${hf('GST number','gstin')}<label>Agla bill number<input type="number" min="1" step="1" style="width:100%" data-c="conf|nextInv" value="${esc(S.nextInv||1)}"></label></div>${tip('Purane software ka aakhri bill number dekhkar usse agla number daalein. Ek baar ginti chal padi to wo apne aap badhti hai.')}`)+
-  panel('Sign aur stamp',`<div class="btns" style="align-items:center">${bi('sign','Sign')}</div><div class="btns" style="align-items:center">${bi('stamp','Stamp')}</div>${tip('Ye sirf isi computer mein rehte hain.')}`)+
-  panel('Room ka kiraya, ek raat ka, GST alag',`<div class="fm">${S.rooms.map(x=>`<label>Room ${esc(x)}<input type="number" min="0" style="width:100%" data-c="rate|${esc(x)}" value="${rateOf(x)}"></label>`).join('')}</div>`)+
-  panel('Booking kahan se aati hai',`<div class="fm"><label class="w">Comma se alag likhein<input data-c="list|via" value="${esc(S.via.join(', '))}"></label></div>`);
- P['Password']=row(set.lock?'Admin par password laga hua hai. Admin kholne par har baar password lagega. Baaki app bina password ke chalta hai.':'Abhi Admin bina password ke khulta hai. Chahein to yahan password laga dein. Baaki app waise hi khulega.')+`<form data-g="setpass"><input id="p1" type="password" autocomplete="new-password" placeholder="Naya password, kam se kam 4 akshar" aria-label="Naya password"><input id="p2" type="password" autocomplete="new-password" placeholder="Wahi password dobara" aria-label="Password dobara"><button class="on">${set.lock?'Password badlein':'Password lagayein'}</button></form>`+(set.lock?row(b('Password hatayein','nopass')):'');
- const wait=row('Ruk jaiye…'),far=row('Ye setting sirf computer wale Amulya OS mein khulti hai.');
- P['Phone jodein']=!pc?wait:pc.remote?far:(pc.links.length?row('1. Phone ko usi Wi-Fi se jodein jisse ye computer juda hai.<br>2. Phone ke camera se neeche wala QR scan karein aur link kholein.<br>3. Browser ke menu mein "Add to Home screen" dabayein. Phone par Amulya OS ka icon ban jayega.')+row('Ye phone kiska hai?'+b('Staff / waiter','qr|staff',qrFor=='staff')+b('Malik / counter','qr|owner',qrFor=='owner'))+row(qrFor=='staff'?'<b>Staff QR:</b> order lena, KOT, kitchen, bill print aur item on/off. Item kam karna, discount, payment, cancel, purane bill aur report nahi khulte.':'<b>Malik QR:</b> sab kuch khulta hai. Ise staff ko na dikhayein.')+pc.links.map((l,i)=>(i?row('Upar wala na chale to ye scan karein:'):'')+`<p><img class="qr" src="${l[qrFor]}" alt="Phone jodne ka QR"><br>${esc(l.t)}</p>`).join('')+row('Phone tabhi chalega jab is computer par Amulya OS khula ho. Sab devices ka data ek hi rehta hai. ')+row(b('Sab phone hatayein, naya QR banayein','newkey')):row('Computer kisi Wi-Fi ya network se juda nahi hai. Pehle Wi-Fi jodein.')+b('Dobara dekhein','pc'));
- P['Printer']=!pc?wait:pc.remote?far:row(`<span class="g">Bill aur KOT ka printer</span><select data-c="pset|printer" aria-label="Printer"><option value="">Har baar poochein</option>${pc.printers.map(p=>`<option value="${esc(p.name)}" ${p.name==set.printer?'selected':''}>${esc(p.label)}</option>`).join('')}</select>`)+row(`<span class="g">Hotel ke A4 bill ka printer</span><select data-c="pset|printerA4" aria-label="A4 printer"><option value="">Har baar poochein</option>${pc.printers.map(p=>`<option value="${esc(p.name)}" ${p.name==set.printerA4?'selected':''}>${esc(p.label)}</option>`).join('')}</select>`)+row(`<span class="g">Kagaz ki chaudai</span><select data-c="pset|paper" aria-label="Kagaz">${[80,58].map(n=>`<option ${n==set.paper?'selected':''} value="${n}">${n} mm</option>`).join('')}</select>`)+row(`<span class="g">KOT bhejte hi apne aap print ho</span>${b(set.autoKot?'On':'Off','autokot',set.autoKot)}`)+row(b('Test print','testprint',true))+row('Phone se dabaya gaya print bhi isi computer ke printer par nikalta hai.');
+ P['Menu items']=row(S.cats.map(c=>b(c,'cat|'+c,c==ac)).join(''))+row('Each item: photo, name, selling price, cost. Tap ★ to add it to Favourites.')+
+ S.items.filter(i=>i.cat==ac).map(i=>row(`${i.img?`<img class="thumb" src="${esc(i.img)}" alt="">`:''}<label class="f">Photo<input type="file" accept="image/*" data-c="photo|${i.id}"></label>${b('★','fav|'+i.id,i.fav)}<span class="g">${inp(i.name,'i|'+i.id+'|name','text','Name')}</span>${inp(i.price,'i|'+i.id+'|price','number','Rate')}${inp(i.cost,'i|'+i.id+'|cost','number','Cost')}${b('Remove','delitem|'+i.id)}`)).join('')+row(b('+ New item','newitem'));
+ P['Categories']=S.cats.map((c,i)=>row(`<span class="g">${inp(c,'catname|'+i,'text','Category')}</span>${b('Remove','delcat|'+i)}`)).join('')+row(`<span class="g"><input id="nc" placeholder="Category name"></span>${b('Add','newcat')}`);
+ P['Payment']=row('These buttons appear when closing a bill. Pending is always available.')+S.pays.map((p,i)=>row(`<span class="g">${esc(p)}</span>${S.pays.length>1?b('Remove','delpay|'+i):''}`)).join('')+row(`<span class="g"><input id="np" placeholder="e.g. PhonePe, Google Pay, Card" aria-label="New payment method"></span>${b('Add','newpay')}`);
+ P['Order types']=row('Enter the commission % next to each name')+S.types.map((t,i)=>row(`<span class="g">${esc(t.name)}</span>${inp(t.com,'com|'+i,'number','Commission %')}`)).join('')+row(`<span class="g"><input id="nt" placeholder="New order type"></span>${b('Add','newtype')}`);
+ P['Tables and rooms']=row('Separate numbers with commas')+row('Tables'+inp(S.tables.join(', '),'list|tables'))+row('Rooms'+inp(S.rooms.join(', '),'list|rooms'));
+ P['Restaurant and backup']=row('Name on bill'+inp(S.name||'Amulya','name'))+row('Address'+inp(S.address||'','conf|address'))+row('GSTIN (if any)'+inp(S.gstin||'','conf|gstin'))+row('GST %'+inp(S.gst||0,'conf|gst','number','GST'))+row(b('Download backup','backup')+'<label>Restore backup <input type="file" accept=".json" data-c="restore"></label>');
+ const hf=(l,k,ph='')=>`<label>${l}<input data-c="hotel|${k}" value="${esc(S.hotel[k]||'')}" placeholder="${ph}"></label>`,bi=(k,l)=>`${pic(k)?`<img class="br" src="${pic(k)}" alt="${l}">`:''}<label class="f">Upload ${l.toLowerCase()}<input type="file" accept="image/*" data-c="brand|${k}"></label>${pic(k)?b('Remove','delbrand|'+k):''}`;
+ P['Hotel']=panel('Setup file',tip('Load the setup file you received in chat. It fills in all the details, signature and stamp below.')+'<label class="f">Choose setup file<input type="file" accept=".json" data-c="setup"></label>')+
+  panel('On the hotel bill',`<div class="fm">${hf('Hotel name','name')}${hf('Address','address')}${hf('Phone','phone')}${hf('Email','email')}${hf('GST number','gstin')}<label>Next bill number<input type="number" min="1" step="1" style="width:100%" data-c="conf|nextInv" value="${esc(S.nextInv||1)}"></label></div>${tip('Enter the number after the last bill in your old software. After that it counts up by itself.')}`)+
+  panel('Signature and stamp',`<div class="btns" style="align-items:center">${bi('sign','Signature')}</div><div class="btns" style="align-items:center">${bi('stamp','Stamp')}</div>${tip('These stay on this computer only.')}`)+
+  panel('Room rate per night, before GST',`<div class="fm">${S.rooms.map(x=>`<label>Room ${esc(x)}<input type="number" min="0" style="width:100%" data-c="rate|${esc(x)}" value="${rateOf(x)}"></label>`).join('')}</div>`)+
+  panel('Booking sources',`<div class="fm"><label class="w">Separate with commas<input data-c="list|via" value="${esc(S.via.join(', '))}"></label></div>`);
+ P['Password']=row(set.lock?'Admin is protected. The password is needed every time Admin is opened. The rest of the app works without it.':'Admin currently opens without a password. You can set one here. The rest of the app will still open freely.')+`<form data-g="setpass"><input id="p1" type="password" autocomplete="new-password" placeholder="New password, at least 4 characters" aria-label="New password"><input id="p2" type="password" autocomplete="new-password" placeholder="Repeat password" aria-label="Repeat password"><button class="on">${set.lock?'Change password':'Set password'}</button></form>`+(set.lock?row(b('Remove password','nopass')):'');
+ const wait=row('Please wait…'),far=row('This setting opens only on the computer.');
+ P['Connect phone']=!pc?wait:pc.remote?far:(pc.links.length?row('1. Connect the phone to the same Wi-Fi as this computer.<br>2. Scan the QR below with the phone camera and open the link.<br>3. In the browser menu tap "Add to Home screen". An Amulya OS icon appears on the phone.')+row('Whose phone is this?'+b('Staff / waiter','qr|staff',qrFor=='staff')+b('Owner / counter','qr|owner',qrFor=='owner'))+row(qrFor=='staff'?'<b>Staff QR:</b> take orders, KOT, kitchen, print bills, items on/off. Cannot remove items, give discounts, take payment, cancel, or see old bills and reports.':'<b>Owner QR:</b> full access. Do not show this to staff.')+pc.links.map((l,i)=>(i?row('If the one above does not work, scan this:'):'')+`<p><img class="qr" src="${l[qrFor]}" alt="QR to connect a phone"><br>${esc(l.t)}</p>`).join('')+row('Phones work only while Amulya OS is open on this computer. All devices share the same data.')+row(b('Disconnect all phones, make new QR','newkey')):row('The computer is not on any network. Connect to Wi-Fi first.')+b('Check again','pc'));
+ P['Printer']=!pc?wait:pc.remote?far:row(`<span class="g">Bill and KOT printer</span><select data-c="pset|printer" aria-label="Printer"><option value="">Ask every time</option>${pc.printers.map(p=>`<option value="${esc(p.name)}" ${p.name==set.printer?'selected':''}>${esc(p.label)}</option>`).join('')}</select>`)+row(`<span class="g">Hotel A4 bill printer</span><select data-c="pset|printerA4" aria-label="A4 printer"><option value="">Ask every time</option>${pc.printers.map(p=>`<option value="${esc(p.name)}" ${p.name==set.printerA4?'selected':''}>${esc(p.label)}</option>`).join('')}</select>`)+row(`<span class="g">Paper width</span><select data-c="pset|paper" aria-label="Paper width">${[80,58].map(n=>`<option ${n==set.paper?'selected':''} value="${n}">${n} mm</option>`).join('')}</select>`)+row(`<span class="g">Print KOT automatically</span>${b(set.autoKot?'On':'Off','autokot',set.autoKot)}`)+row(b('Test print','testprint',true))+row('Prints sent from phones also come out on the printer of this computer.');
  return `<div class="cats" style="flex-wrap:wrap">${Object.keys(P).map(k=>b(k,'sec|'+k,k==sec)).join('')}</div><h2>${sec}</h2>`+(P[sec]||'')+tip('Amulya OS '+(set.ver||''));
 },
 Inventory(){
- return row('Har samaan: naam, stock, kam se kam stock, kharid rate, is kram mein. Stock haath se badlein.')+
- S.stock.map((s,i)=>row(`<span class="g">${inp(s.name,'s|'+i+'|name','text','Samaan')}</span>${inp(s.qty,'s|'+i+'|qty','number','Stock')}${inp(s.min,'s|'+i+'|min','number','Minimum')}${inp(s.rate,'s|'+i+'|rate','number','Rate')}${b('1 kharab','waste|'+i)}${b('Hatao','delstock|'+i)}${s.qty<=s.min?'<b>Stock kam hai</b>':''}`,s.qty<=s.min?'low':'')).join('')+row(b('+ Naya samaan','newstock'));
+ return row('Each item: name, stock, minimum stock, purchase rate. Update stock by hand.')+
+ S.stock.map((s,i)=>row(`<span class="g">${inp(s.name,'s|'+i+'|name','text','Item')}</span>${inp(s.qty,'s|'+i+'|qty','number','Stock')}${inp(s.min,'s|'+i+'|min','number','Minimum')}${inp(s.rate,'s|'+i+'|rate','number','Rate')}${b('1 wasted','waste|'+i)}${b('Remove','delstock|'+i)}${s.qty<=s.min?'<b>Low stock</b>':''}`,s.qty<=s.min?'low':'')).join('')+row(b('+ New stock item','newstock'));
 },
 Report(){
  const o=live(),sum=f=>o.filter(f).reduce((s,x)=>s+total(x),0);
  const hp=hotelPays(),hs=S.stays.filter(s=>s.status!='cancel'&&inRange(s.t));
- return ranges()+`<div class="stats">${stat('Kul aamdani',rs(sum(()=>true)+hp.reduce((s,p)=>s+p.amt,0)),'Restaurant aur hotel','','hero')}${stat('Restaurant',rs(sum(()=>true)),o.length+' bill')}${stat('Hotel',rs(hp.reduce((s,p)=>s+p.amt,0)),hs.length+' booking')}</div>`+panel('Hotel',table(group(hp,p=>p.m,p=>p.amt))+row(`<span class="g">Hotel ka GST</span><b>${rs(hs.reduce((a,s)=>a+2*tax(s),0))}</b>`)+table(group(hs,s=>s.via,()=>1),v=>v+' booking'))+'<h2>Restaurant</h2>'+table([['Total sale',sum(()=>true)],...[...new Set([...S.pays,...o.map(x=>x.pay)])].filter(p=>p&&p!='Pending').map(p=>[p,sum(x=>x.pay==p)]),['Pending',sum(x=>x.pay=='Pending')]])+row(`<span class="g">Orders</span><b>${o.length}</b>`)+'<h2>Order type ke hisaab se</h2>'+table(group(o,x=>x.type,total));
+ return ranges()+`<div class="stats">${stat('Total Sale',rs(sum(()=>true)+hp.reduce((s,p)=>s+p.amt,0)),'Restaurant and hotel','','hero')}${stat('Restaurant',rs(sum(()=>true)),o.length+' bill')}${stat('Hotel',rs(hp.reduce((s,p)=>s+p.amt,0)),hs.length+' booking')}</div>`+panel('Hotel',table(group(hp,p=>p.m,p=>p.amt))+row(`<span class="g">Hotel GST</span><b>${rs(hs.reduce((a,s)=>a+2*tax(s),0))}</b>`)+table(group(hs,s=>s.via,()=>1),v=>v+' booking'))+'<h2>Restaurant</h2>'+table([['Total Sale',sum(()=>true)],...[...new Set([...S.pays,...o.map(x=>x.pay)])].filter(p=>p&&p!='Pending').map(p=>[p,sum(x=>x.pay==p)]),['Pending',sum(x=>x.pay=='Pending')]])+row(`<span class="g">Orders</span><b>${o.length}</b>`)+'<h2>By order type</h2>'+table(group(o,x=>x.type,total));
 },
 Analytics(){
  const o=live(),L=o.flatMap(x=>x.lines),sale=o.reduce((s,x)=>s+total(x),0);
  const com=o.reduce((s,x)=>s+total(x)*(x.com||0)/100,0),cost=L.reduce((s,l)=>s+l.q*l.cost,0),waste=S.waste.filter(w=>inRange(w.t)).reduce((s,w)=>s+w.amt,0);
  const q=group(L,l=>l.name,l=>l.q),sold=new Set(L.map(l=>l.id)),none=S.items.filter(i=>!sold.has(i.id));
  const miss=L.some(l=>!l.cost);
- return ranges()+table([['Sale',sale],['GST (sarkar ka)',o.reduce((s,x)=>s+total(x)-net(x),0)],['Discount diya',o.reduce((s,x)=>s+less(x),0)],['Saaman ki lagat',cost],['Commission',com],['Kharab samaan',waste],[o.reduce((s,x)=>s+net(x),0)-cost-com-waste<0?'Nuksaan':'Andaazan munafa',o.reduce((s,x)=>s+net(x),0)-cost-com-waste]])+
- (miss?row('Kuch items ki lagat 0 hai, isliye munafa asli se zyada dikh sakta hai.'):'')+
- '<h2>Sabse zyada bike</h2>'+table(q.slice(0,5),v=>v+' plate')+'<h2>Sabse kam bike</h2>'+table(q.slice(5).slice(-5),v=>v+' plate')+
- '<h2>Category ki sale</h2>'+table(group(L,l=>l.cat,l=>l.q*l.price))+
- '<h2>Bheed ka time (orders)</h2>'+table(group(o,x=>new Date(x.t).getHours()+':00 baje',()=>1),v=>v)+
- `<h2>Bilkul nahi bike (${none.length})</h2>`+row(none.map(i=>esc(i.name)).join(', ')||'Sab kuch bika');
+ return ranges()+table([['Sale',sale],['GST (payable)',o.reduce((s,x)=>s+total(x)-net(x),0)],['Discount given',o.reduce((s,x)=>s+less(x),0)],['Item cost',cost],['Commission',com],['Wastage',waste],[o.reduce((s,x)=>s+net(x),0)-cost-com-waste<0?'Loss':'Estimated profit',o.reduce((s,x)=>s+net(x),0)-cost-com-waste]])+
+ (miss?row('Some items have cost 0, so profit may look higher than it is.'):'')+
+ '<h2>Best sellers</h2>'+table(q.slice(0,5),v=>v+' sold')+'<h2>Slow sellers</h2>'+table(q.slice(5).slice(-5),v=>v+' sold')+
+ '<h2>Sales by category</h2>'+table(group(L,l=>l.cat,l=>l.q*l.price))+
+ '<h2>Busy hours (orders)</h2>'+table(group(o,x=>new Date(x.t).getHours()+':00',()=>1),v=>v)+
+ `<h2>Not sold (${none.length})</h2>`+row(none.map(i=>esc(i.name)).join(', ')||'Everything sold');
 }};
 const mark=o=>{const e=o.edits||(o.edits=[]);if(!e.length||Date.now()-e[e.length-1].t>6e5)e.push({t:Date.now(),was:total(o)})};
 const live=()=>S.orders.filter(o=>o.status=='settled'&&inRange(o.t));
-const ranges=()=>seg(['Aaj','7 din','30 din','Sab'].map(r=>b(r,'range|'+r,r==range)));
+const ranges=()=>seg(['Today','7 days','30 days','All'].map(r=>b(r,'range|'+r,r==range)));
 const lines=()=>!cur?[]:Object.entries(cartNow()).map(([id,q])=>{const i=S.items.find(i=>i.id==id);return i&&i.on&&q>0?{id:i.id,name:i.name,cat:i.cat,price:+i.price,cost:+i.cost,q,note:notes[ckey()+i.id]||''}:null}).filter(Boolean);
 function slip(o,k){
  const K=k!=null,L=K?o.kots[k].lines:o.lines,tax=total(o)-Math.round(net(o));
  const body=L.map(l=>K?`<tr><td><b>${l.q} ×</b></td><td><b>${esc(l.name)}</b>${l.note?'<br>* '+esc(l.note):''}</td></tr>`:`<tr><td>${esc(l.name)}<br>${l.q} × ${rs(l.price)}</td><td align=right>${rs(l.q*l.price)}</td></tr>`).join('');
- const foot=K?'':`Subtotal ${rs(sub(o))}<br>`+(less(o)?`Discount${o.discP?' '+o.disc+'%':''} -${rs(less(o))}<br>`:'')+(svc(o)?`Service charge ${o.svc}% ${rs(svc(o))}<br>`:'')+(+o.gst?`CGST ${o.gst/2}% ₹${(net(o)*o.gst/200).toFixed(2)}<br>SGST ${o.gst/2}% ₹${(net(o)*o.gst/200).toFixed(2)}<br>`:'')+`<h3>Total ${rs(total(o))}</h3>${o.pay?'Payment: '+esc(o.pay):''}<p align=center>Dhanyavaad, phir aaiye</p>`;
+ const foot=K?'':`Subtotal ${rs(sub(o))}<br>`+(less(o)?`Discount${o.discP?' '+o.disc+'%':''} -${rs(less(o))}<br>`:'')+(svc(o)?`Service charge ${o.svc}% ${rs(svc(o))}<br>`:'')+(+o.gst?`CGST ${o.gst/2}% ₹${(net(o)*o.gst/200).toFixed(2)}<br>SGST ${o.gst/2}% ₹${(net(o)*o.gst/200).toFixed(2)}<br>`:'')+`<h3>Total ${rs(total(o))}</h3>${o.pay?'Payment: '+esc(o.pay):''}<p align=center>Thank you, visit again</p>`;
  const head=K?`<h2 align=center>KOT ${o.no}-${k+1}</h2>`:`<h2 align=center>${esc(S.name)}</h2><p align=center>${esc(S.address||'')}${S.gstin?'<br>GSTIN: '+esc(S.gstin):''}</p>Bill No. ${o.no}<br>`;
  return printOut((K?'KOT ':'Bill ')+o.no,`${head}<b>${where(o)}</b><br>${new Date(K?o.kots[k].t:o.t).toLocaleString('en-IN')}<hr><table>${body}</table><hr>${foot}`);
 }
 async function printOut(title,h){
- toast('Computer par print bhej rahe hain…',1);
+ toast('Sending to the printer…',1);
  try{const r=await(await api('print',{title,html:`<!doctype html><meta charset=utf-8><meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline'"><title>${esc(title)}</title><style>@page{margin:0}body{font:${set.paper==58?12:14}px monospace;width:${set.paper==58?48:72}mm;margin:0 auto;padding:3mm 0;color:#000;background:#fff;overflow-wrap:anywhere}table{width:100%}td{vertical-align:top}h2,h3,p{margin:6px 0}</style>${h}`})).json();
-  if(r.ok)toast('Print ho gaya.',1);else toast(/cancel/i.test(r.why||'')?'Print cancel kiya gaya.':'Print nahi hua. Admin > Printer mein printer check karein.')}
- catch{toast('Print nahi hua. Computer se connection nahi hai.')}
+  if(r.ok)toast('Printed.',1);else toast(/cancel/i.test(r.why||'')?'Print cancelled.':'Not printed. Check the printer in Admin > Printer.')}
+ catch{toast('Not printed. No connection to the computer.')}
 }
 document.addEventListener('submit',async e=>{e.preventDefault();const g=e.target.dataset.g,v=i=>$(i).value;
  if(g=='code'){code='';draw();return}
  try{
-  if(g=='setpass'){if(v('p1').length<4)return toast('Password kam se kam 4 akshar ka rakhein.');if(v('p1')!=v('p2'))return toast('Dono password alag hain.');
-   const q=await api('setpass',{pw:v('p1')}),j=await q.json();if(!q.ok)return toast('Password set nahi hua.');T=j.tok;code=j.code;set.lock=true;draw();return}
+  if(g=='setpass'){if(v('p1').length<4)return toast('Use at least 4 characters.');if(v('p1')!=v('p2'))return toast('The passwords do not match.');
+   const q=await api('setpass',{pw:v('p1')}),j=await q.json();if(!q.ok)return toast('Password not set.');T=j.tok;code=j.code;set.lock=true;draw();return}
   const q=await api('unlock',{pw:v('p1')}),j=await q.json();
-  if(!q.ok){$('p1').value='';return toast(q.status==429?'5 baar galat password. 30 second rukein.':'Password galat hai.')}
-  if(j.reset){set.lock=false;sec='Password';toast('Purana password hat gaya. Naya laga lein.',1)}else T=j.tok;document.activeElement.blur();draw()
- }catch{toast('Computer se connection nahi hai.')}});
+  if(!q.ok){$('p1').value='';return toast(q.status==429?'5 wrong attempts. Wait 30 seconds.':'Wrong password.')}
+  if(j.reset){set.lock=false;sec='Password';toast('Old password removed. Set a new one.',1)}else T=j.tok;document.activeElement.blur();draw()
+ }catch{toast('No connection to the computer.')}});
 // Admin locks itself again as soon as it is left, once its changes are saved
 function shutAdmin(){if(!T)return;const t=T;save().finally(()=>{if(tab!='Admin'&&T==t){api('lock',{}).catch(()=>{});T=''}})}
 function draw(){
  const act={Order:'Tables',Entry:'Rooms',Stay:'Rooms'}[tab]||tab,sub=['Bills','Report','Analytics','Inventory','Admin'];
  $('nav').innerHTML='<div class="logo">Amulya<i> OS</i></div>'+(boss()?['Home','Tables','Rooms','Kitchen',...sub,'More']:['Tables','Kitchen']).map(k=>`<button data-a="tab|${k}" class="${k==act||(k=='More'&&sub.includes(act))?'on':''} ${k=='More'?'m':sub.includes(k)?'d':''}">${ic(k)}<span>${NAME[k]}</span></button>`).join('');
- $('ttl').textContent=tab=='Home'?({0:'Namaste',1:'Good afternoon',2:'Good evening'}[new Date().getHours()<12?0:new Date().getHours()<17?1:2]):NAME[tab];
+ $('ttl').textContent=tab=='Home'?({0:'Good morning',1:'Good afternoon',2:'Good evening'}[new Date().getHours()<12?0:new Date().getHours()<17?1:2]):NAME[tab];
  const keep=[...document.querySelectorAll('#side,.cats,#nav')].map(e=>[e.id?'#'+e.id:'.cats',e.id?0:[...document.querySelectorAll('.cats')].indexOf(e),e.scrollTop,e.scrollLeft]);
- $('v').innerHTML=ready?(S.items.length?'':row(b('Shuru ka menu banayein (80 items)','seed',true)))+V[tab]():'<p>Data load ho raha hai…</p>';
+ $('v').innerHTML=ready?(S.items.length?'':row(b('Create starter menu (80 items)','seed',true)))+V[tab]():'<p>Loading…</p>';
  keep.forEach(([q,n,t,l])=>{const e=document.querySelectorAll(q)[n];if(e){e.scrollTop=t;e.scrollLeft=l}});
 }
 document.addEventListener('click',e=>{
  const el=e.target.closest('[data-a]');if(!el||!ready)return;
- if(/^(cancel|delcat|delitem|delstock|delpay|hcancel|checkout|delbrand)\||^(newkey|nopass)$/.test(el.dataset.a)&&armed!=el.dataset.a){armed=el.dataset.a;el.textContent='Pakka? Dobara dabayein';return}
+ if(/^(cancel|delcat|delitem|delstock|delpay|hcancel|checkout|delbrand|ntdel)\||^(newkey|nopass)$/.test(el.dataset.a)&&armed!=el.dataset.a){armed=el.dataset.a;el.textContent='Sure? Tap again';return}
  armed='';if(el.dataset.a=='jump')return $('side').scrollIntoView();
  const [a,x,y]=el.dataset.a.split('|');
- if(hotelClick(a,x,y))return;
+ if(noteClick(a,x)||hotelClick(a,x,y))return;
  if(a=='delbrand')S.brand=S.brand.filter(b=>b.id!=x);
  const item=()=>S.items.find(i=>i.id==x),ord=()=>S.orders.find(o=>o.id==x);
  if(a=='tab'){tab=x;scrollTo(0,0);if(x!='Entry')bk=null;move=false;if(x!='Admin'){code='';shutAdmin()}}
- if(a=='nopass'){api('setpass',{pw:''}).then(q=>{if(!q.ok)throw 0;T='';set.lock=false;toast('Password hat gaya.',1);draw()}).catch(()=>toast('Password nahi hata.'));return}
+ if(a=='nopass'){api('setpass',{pw:''}).then(q=>{if(!q.ok)throw 0;T='';set.lock=false;toast('Password removed.',1);draw()}).catch(()=>toast('Password not removed.'));return}
  const go=c=>{cur=c;tab='Order';move=false;find='';cat='*';scrollTo(0,0);const o=ticket();if(o&&o.hold&&!Object.values(cartNow()).some(q=>q))o.hold.forEach(h=>{cartNow()[h.id]=h.q;notes[ckey()+h.id]=h.note||''})};
- if(a=='open'){if(x=='Room'&&!stayIn(y)&&!S.orders.some(o=>isOpen(o)&&o.type=='Room'&&o.place==y))return toast('Ye room khaali hai. Pehle entry karein.');go({type:x,place:y})}
+ if(a=='open'){if(x=='Room'&&!stayIn(y)&&!S.orders.some(o=>isOpen(o)&&o.type=='Room'&&o.place==y))return toast('This room is vacant. Book it first.');go({type:x,place:y})}
  if(a=='new')go({type:x,place:''});
  if(a=='openid'){const o=S.orders.find(o=>o.id==x);go(tableLike(o.type)?{type:o.type,place:o.place}:{id:o.id,type:o.type,place:o.place})}
  if(a=='edit'){const o=ord();carts[o.id]={};go({id:o.id,type:o.type,place:o.place,edit:true});scrollTo(0,0)}
- if(a=='editdone'){if(lines().length)return toast('Chune hue naye item pehle bill mein jodein.');cur=null;tab='Bills'}
+ if(a=='editdone'){if(lines().length)return toast('Add the selected items to the bill first.');cur=null;tab='Bills'}
  const t=ticket();if(cur&&cur.edit&&t&&['void','send','discp'].includes(a))mark(t);
  if(a=='move')move=!move;
  if(a=='moveto'&&t){const k=ckey(),c=carts[k];delete carts[k];if(c){carts[tableLike(x)?x+' '+y:k]=c;Object.keys(c).forEach(i=>{notes[x+' '+y+i]=notes[k+i];delete notes[k+i]})}t.type=x;t.place=y;cur={type:x,place:y};move=false}
@@ -445,15 +465,15 @@ document.addEventListener('click',e=>{
   return o};
  const blank=()=>({id:uid(),no:S.orders.reduce((m,o)=>Math.max(m,o.no),0)+1,t:Date.now(),type:cur.type,place:cur.place||'',pay:'',status:'open',...(cur.type=='Room'&&stayIn(cur.place)?{stay:stayIn(cur.place).id}:{}),com:+(S.types.find(z=>z.name==cur.type)||{}).com||0,gst:+S.gst||0,disc:0,svc:0,cust:'',lines:[],kots:[]});
  // saves first, then prints what the PC really stored
- const thenPrint=(id,n,bill)=>save().then(async ok=>{const z=S.orders.find(z=>z.id==id);if(!ok||!z)return;if(n!=null){toast('KOT '+z.no+'-'+(n+1)+' kitchen ko gaya.',1);if(set.autoKot)await slip(z,n)}if(bill)await slip(z)});
- if(a=='settle'&&cur){const fresh=lines().length,o=commit();if(!o||!o.lines.length)return toast('Pehle item chunein.');
-  o.pay=x;o.status='settled';o.end=Date.now();cur=null;tab='Tables';draw();thenPrint(o.id,fresh?o.kots.length-1:null).then(()=>toast('Bill #'+o.no+' band ho gaya.',1));return}
+ const thenPrint=(id,n,bill)=>save().then(async ok=>{const z=S.orders.find(z=>z.id==id);if(!ok||!z)return;if(n!=null){toast('KOT '+z.no+'-'+(n+1)+' sent to kitchen.',1);if(set.autoKot)await slip(z,n)}if(bill)await slip(z)});
+ if(a=='settle'&&cur){const fresh=lines().length,o=commit();if(!o||!o.lines.length)return toast('Choose items first.');
+  o.pay=x;o.status='settled';o.end=Date.now();cur=null;tab='Tables';draw();thenPrint(o.id,fresh?o.kots.length-1:null).then(()=>toast('Bill #'+o.no+' closed.',1));return}
  if(a=='send'&&cur){if(!lines().length)return;const o=commit();if(cur.edit){draw();save();return}cur=null;sg=o.type=='Table'?'Tables':o.type=='Room'?'Room':'Parcel';tab='Tables';scrollTo(0,0);draw();thenPrint(o.id,o.kots.length-1);return}
  if(a=='hold'&&cur){const L=lines(),k=ckey();if(!L.length)return;let o=t;if(!o){o=blank();S.orders.push(o)}
-  o.hold=L.map(l=>({id:l.id,q:l.q,note:l.note}));undo[k]={cart:{...cartNow()},notes:{}};delete carts[k];cur=null;tab='Tables';toast('Order hold par hai. Table dabakar kabhi bhi kholein.',1)}
+  o.hold=L.map(l=>({id:l.id,q:l.q,note:l.note}));undo[k]={cart:{...cartNow()},notes:{}};delete carts[k];cur=null;tab='Tables';toast('Order on hold. Tap the table to open it anytime.',1)}
  if(a=='cat'){cat=x;find=''}
  if(a=='sec')sec=x;
- if(a=='delcat'){const n=S.cats[x];if(S.cats.length<2)return toast('Kam se kam ek category chahiye.');S.items=S.items.filter(i=>i.cat!=n);S.cats.splice(x,1);carts={};cat='*'}
+ if(a=='delcat'){const n=S.cats[x];if(S.cats.length<2)return toast('At least one category is needed.');S.items=S.items.filter(i=>i.cat!=n);S.cats.splice(x,1);carts={};cat='*'}
  if(a=='range')range=x;
  if(a=='add'){const c=cartNow();c[x]=(c[x]||0)+1}
  if(a=='sub'){const c=cartNow();if(c[x])c[x]--}
@@ -465,16 +485,16 @@ document.addEventListener('click',e=>{
  if(a=='fav')item().fav=!item().fav;
  if(a=='delpay')S.pays.splice(x,1);
  if(a=='newpay'){const n=$('np').value.replace(/\|/g,'').trim();if(!n||n=='Pending'||S.pays.includes(n))return;S.pays.push(n)}
- if(a=='addtable'){const n=$('ntab').value.replace(/[|,]/g,'').trim();if(!n)return toast('Table ka number ya naam likhein.');if(S.tables.includes(n))return toast('Ye table pehle se hai.');S.tables.push(n)}
+ if(a=='addtable'){const n=$('ntab').value.replace(/[|,]/g,'').trim();if(!n)return toast('Enter a table number or name.');if(S.tables.includes(n))return toast('This table already exists.');S.tables.push(n)}
  if(a=='cancel'){const o=ord();o.status='cancel';(o.kots||[]).forEach(k=>k.done=true);if(tab=='Order'){cur=null;tab='Tables'}}
  if(a=='kot')return slip(ord(),+y);
  if(a=='print'){if(x)return slip(ord());const fresh=lines().length,o=commit();if(!o)return;o.billed=true;draw();thenPrint(o.id,fresh?o.kots.length-1:null,true);return}
- if(a=='sec'&&(x=='Phone jodein'||x=='Printer')||a=='pc'){pc=null;getPc()}
- if(a=='autokot'){api('set',{autoKot:!set.autoKot}).catch(()=>toast('Save nahi hua.'));return}
- if(a=='testprint')return printOut('Test',`<h2 align=center>${esc(S.name)}</h2><p align=center>Printer sahi chal raha hai</p>`);
+ if(a=='sec'&&(x=='Connect phone'||x=='Printer')||a=='pc'){pc=null;getPc()}
+ if(a=='autokot'){api('set',{autoKot:!set.autoKot}).catch(()=>toast('Not saved.'));return}
+ if(a=='testprint')return printOut('Test',`<h2 align=center>${esc(S.name)}</h2><p align=center>Printer is working</p>`);
  if(a=='newkey'){api('newkey',{}).then(r=>r.json()).then(r=>{location.href='/?k='+r.key});return}
  if(a=='seed'&&!S.items.length)S.items=fresh().items;
- if(a=='newitem')S.items.push({id:uid(),n:Date.now(),cat:S.cats.includes(cat)?cat:S.cats[0],name:'Naya item',price:100,cost:0,on:true});
+ if(a=='newitem')S.items.push({id:uid(),n:Date.now(),cat:S.cats.includes(cat)?cat:S.cats[0],name:'New item',price:100,cost:0,on:true});
  if(a=='delitem'){S.items=S.items.filter(i=>i.id!=x);}
  if(a=='newcat'){const n=$('nc').value.replace(/\|/g,'').trim();if(!n||S.cats.includes(n))return;S.cats.push(n);cat=n}
  if(a=='newtype'){const n=$('nt').value.replace(/\|/g,'').trim();if(!n||S.types.some(t=>t.name==n))return;S.types.push({name:n,com:0})}
@@ -488,16 +508,16 @@ document.addEventListener('change',e=>{
  const el=e.target,c=el.dataset.c;if(!c)return;
  if(c.startsWith('bk|')){if(!bk)return;const k=c.slice(3);if(k=='inT'){const t=+new Date(el.value);if(t)bk.inT=t}else bk[k]=el.value;if($('bktot'))$('bktot').innerHTML=bkTot();return}
  const [a,x,f]=c.split('|'),val=el.type=='number'?Math.max(0,+el.value||0):el.value;
- if(a=='restore'){el.files[0].text().then(t=>{const d=JSON.parse(t);if(!d.items||!d.orders)throw 0;if(!ready)throw 0;S={...S,...d};carts={};cat='*';save();draw();toast('Backup aa gaya.',1)}).catch(()=>toast('Ye sahi backup file nahi hai.'));return}
+ if(a=='restore'){el.files[0].text().then(t=>{const d=JSON.parse(t);if(!d.items||!d.orders)throw 0;if(!ready)throw 0;S={...S,...d};carts={};cat='*';save();draw();toast('Backup restored.',1)}).catch(()=>toast('This is not a valid backup file.'));return}
  if(a=='hotel'){S.hotel={...S.hotel,[x]:val.trim()};save();return}
  if(a=='rate'){S.rates={...S.rates,[x]:val};save();return}
- if(a=='setup'){el.files[0].text().then(t=>{const d=JSON.parse(t);if(d.kind!='amulya-hotel-setup')throw 0;S.hotel={...S.hotel,...d.hotel};S.rates={...S.rates,...d.rates};['sign','stamp'].forEach(k=>{if(d[k]){S.brand=S.brand.filter(b=>b.id!=k);S.brand.push({id:k,img:d[k]})}});save().then(ok=>{if(ok)toast('Hotel ki jaankari, sign aur stamp lag gaye.',1)});draw()}).catch(()=>toast('Ye sahi setup file nahi hai.'));return}
- if(a=='brand'){const f=el.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const k=Math.min(1,700/im.width),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);S.brand=S.brand.filter(b=>b.id!=x);S.brand.push({id:x,img:c.toDataURL('image/png')});save();draw()};im.onerror=()=>toast('Ye photo nahi khuli.');im.src=u;return}
- if(a=='pset'){api('set',{[x]:val}).catch(()=>toast('Save nahi hua.'));return}
+ if(a=='setup'){el.files[0].text().then(t=>{const d=JSON.parse(t);if(d.kind!='amulya-hotel-setup')throw 0;S.hotel={...S.hotel,...d.hotel};S.rates={...S.rates,...d.rates};['sign','stamp'].forEach(k=>{if(d[k]){S.brand=S.brand.filter(b=>b.id!=k);S.brand.push({id:k,img:d[k]})}});save().then(ok=>{if(ok)toast('Hotel details, signature and stamp added.',1)});draw()}).catch(()=>toast('This is not a valid setup file.'));return}
+ if(a=='brand'){const f=el.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const k=Math.min(1,700/im.width),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);S.brand=S.brand.filter(b=>b.id!=x);S.brand.push({id:x,img:c.toDataURL('image/png')});save();draw()};im.onerror=()=>toast('Could not open this photo.');im.src=u;return}
+ if(a=='pset'){api('set',{[x]:val}).catch(()=>toast('Not saved.'));return}
  if(a=='name')S.name=val;
  if(a=='conf')S[x]=val;
  if(a=='note'){notes[ckey()+x]=val;return}
- if(a=='photo'){const f=el.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const c=document.createElement('canvas'),k=Math.max(280/im.width,210/im.height);c.width=280;c.height=210;c.getContext('2d').drawImage(im,(280-im.width*k)/2,(210-im.height*k)/2,im.width*k,im.height*k);URL.revokeObjectURL(u);const i=S.items.find(i=>i.id==x);if(i){i.img=c.toDataURL('image/jpeg',.72);save();draw()}};im.onerror=()=>toast('Ye photo nahi khuli. JPG ya PNG chunein.');im.src=u;return}
+ if(a=='photo'){const f=el.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const c=document.createElement('canvas'),k=Math.max(280/im.width,210/im.height);c.width=280;c.height=210;c.getContext('2d').drawImage(im,(280-im.width*k)/2,(210-im.height*k)/2,im.width*k,im.height*k);URL.revokeObjectURL(u);const i=S.items.find(i=>i.id==x);if(i){i.img=c.toDataURL('image/jpeg',.72);save();draw()}};im.onerror=()=>toast('Could not open this photo. Choose a JPG or PNG.');im.src=u;return}
  if(a=='disc'||a=='cust'||a=='svc'){const t=ticket();if(t){if(cur.edit)mark(t);t[a]=val;save();redraw()}return}
  if(a=='catname'){const old=S.cats[x],n=val.replace(/\|/g,'').trim();if(n&&!S.cats.includes(n)){S.cats[x]=n;S.items.forEach(i=>{if(i.cat==old)i.cat=n});if(cat==old)cat=n}save();draw();return}
  if(a=='i')S.items.find(i=>i.id==x)[f]=val;
@@ -506,7 +526,7 @@ document.addEventListener('change',e=>{
  if(a=='list')S[x]=[...new Set(val.split(/[,|]/).map(s=>s.trim()).filter(Boolean))];
  save();if(a=='s')draw();
 });
-document.addEventListener('input',e=>{const c=e.target.dataset.c;if(c&&c.startsWith('bk|')&&bk&&e.target.tagName=='INPUT'&&c!='bk|inT'){bk[c.slice(3)]=e.target.value;$('bktot').innerHTML=bkTot();return}if(e.target.id=='rq'){rq=e.target.value;const p=e.target.selectionStart;draw();const n=$('rq');n.focus();n.setSelectionRange(p,p);return}if(e.target.id=='q'){find=e.target.value;$('grid').innerHTML=grid()}});
+document.addEventListener('input',e=>{if(e.target.id=='nt'){nt.text=e.target.value;return}const c=e.target.dataset.c;if(c&&c.startsWith('bk|')&&bk&&e.target.tagName=='INPUT'&&c!='bk|inT'){bk[c.slice(3)]=e.target.value;$('bktot').innerHTML=bkTot();return}if(e.target.id=='rq'){rq=e.target.value;const p=e.target.selectionStart;draw();const n=$('rq');n.focus();n.setSelectionRange(p,p);return}if(e.target.id=='q'){find=e.target.value;$('grid').innerHTML=grid()}});
 setInterval(()=>{if(['Home','Tables','Kitchen','Rooms'].includes(tab))redraw()},30000);
 document.addEventListener('focusout',()=>setTimeout(()=>{if(dirty)redraw()},300));
 draw();start();

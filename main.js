@@ -36,9 +36,9 @@ else{
   const go=()=>u.checkForUpdates().catch(()=>{});setTimeout(go,5000);setInterval(go,2*36e5);
  }
  app.whenReady().then(async()=>{
-  Menu.setApplicationMenu(Menu.buildFromTemplate([{label:'Amulya OS',submenu:[{role:'reload',label:'Dobara load karein'},{role:'togglefullscreen',label:'Poori screen'},{role:'zoomIn',label:'Bada karein'},{role:'zoomOut',label:'Chhota karein'},{type:'separator'},{role:'quit',label:'Band karein'}]},{role:'editMenu'}]));
+  Menu.setApplicationMenu(Menu.buildFromTemplate([{label:'Amulya OS',submenu:[{role:'reload',label:'Reload'},{role:'togglefullscreen',label:'Full screen'},{role:'zoomIn',label:'Zoom in'},{role:'zoomOut',label:'Zoom out'},{type:'separator'},{role:'quit',label:'Quit'}]},{role:'editMenu'}]));
   try{srv=await start({dir:path.join(app.getPath('userData'),'data'),ui:path.join(__dirname,'ui')})}
-  catch(e){dialog.showErrorBox('Amulya OS nahi khula',String(e.message||e));return app.quit()}
+  catch(e){dialog.showErrorBox('Amulya OS could not open',String(e.message||e));return app.quit()}
   srv.print=print;srv.pdf=pdf;srv.version(app.getVersion());updates();
   srv.printers=async()=>(await win.webContents.getPrintersAsync()).map(p=>({name:p.name,label:p.displayName||p.name}));
   win=new BrowserWindow({width:1280,height:820,minWidth:380,minHeight:500,title:'Amulya OS',backgroundColor:'#f5f5f7',autoHideMenuBar:true,icon:path.join(__dirname,'ui','icon.png'),webPreferences:{sandbox:true,contextIsolation:true}});

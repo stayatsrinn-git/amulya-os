@@ -1,7 +1,7 @@
 // Amulya OS: data store + local network server. Data stays on this computer.
 const http=require('http'),fs=require('fs'),path=require('path'),os=require('os'),zlib=require('zlib'),crypto=require('crypto');
 const TYPES={'.html':'text/html; charset=utf-8','.woff2':'font/woff2','.png':'image/png'};
-const PATH_OK=/^(config|items|orders|stock|waste|stays|rstate|brand)\/[\w-]{1,60}$/;
+const PATH_OK=/^(config|items|orders|stock|waste|stays|rstate|brand|slips)\/[\w-]{1,60}$/;
 function writeSafe(f,s){const t=f+'.tmp',fd=fs.openSync(t,'w');fs.writeSync(fd,s);fs.fsyncSync(fd);fs.closeSync(fd);fs.renameSync(t,f)}
 function openStore(dir){
  fs.mkdirSync(path.join(dir,'backups'),{recursive:true});
@@ -123,7 +123,7 @@ async function start({dir,ui,port=4747,host}){
     const code=String(crypto.randomInt(1e7,1e8));set.pass=hash(p);set.code=hash(code);keep();cast({set:pub()});return send({tok:newTok(),code})}
    if(shut&&['pc','set','newkey'].includes(a))return send({e:'locked'},403);
    if(a=='live'){s.writeHead(200,{'content-type':'text/event-stream','cache-control':'no-store'});s.write('data: {"hi":1}\n\n');s.staff=staff;live.add(s);q.on('close',()=>live.delete(s));return}
-   if(a=='state'){const j=JSON.stringify({docs:[...store.docs].filter(([p,d])=>owner||p.startsWith('config/')||p.startsWith('stays/')||p.startsWith('rstate/')||p.startsWith('items/')||(p.startsWith('orders/')&&(d.v.status=='open'||(d.v.status!='cancel'&&(d.v.kots||[]).some(k=>!k.done))))).map(([p,d])=>({p,...d})).map(d=>owner?d:forStaff(d)).filter(d=>d&&d.v),set:pub(),role:owner?'owner':'staff'});s.writeHead(200,{'content-type':'application/json','cache-control':'no-store',...(local?{}:{'content-encoding':'gzip'})});return s.end(local?j:zlib.gzipSync(j))}
+   if(a=='state'){const j=JSON.stringify({docs:[...store.docs].filter(([p,d])=>owner||p.startsWith('config/')||p.startsWith('stays/')||p.startsWith('rstate/')||p.startsWith('slips/')||p.startsWith('items/')||(p.startsWith('orders/')&&(d.v.status=='open'||(d.v.status!='cancel'&&(d.v.kots||[]).some(k=>!k.done))))).map(([p,d])=>({p,...d})).map(d=>owner?d:forStaff(d)).filter(d=>d&&d.v),set:pub(),role:owner?'owner':'staff'});s.writeHead(200,{'content-type':'application/json','cache-control':'no-store',...(local?{}:{'content-encoding':'gzip'})});return s.end(local?j:zlib.gzipSync(j))}
    if(a=='save'&&post){const r=store.commit(await body(q),staff,shut);if(r.locked)return send(r,403);if(r.denied)return send(r,403);if(r.bad)return send(r,400);if(r.conflict)return send(r,409);cast({ch:r.ok});return send(r)}
    if(a=='print'&&post){const m=await body(q);return send(await api.print({title:String(m.title||'Bill').slice(0,60),html:String(m.html||''),a4:!!m.a4&&owner},set))}
    if(a=='pdf'&&post&&owner){const m=await body(q),b=await api.pdf(String(m.html||''));s.writeHead(200,{'content-type':'application/pdf','cache-control':'no-store'});return s.end(b)}
