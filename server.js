@@ -1,7 +1,7 @@
 // Amulya OS: data store + local network server. Data stays on this computer.
 const http=require('http'),fs=require('fs'),path=require('path'),os=require('os'),zlib=require('zlib'),crypto=require('crypto');
 const TYPES={'.html':'text/html; charset=utf-8','.woff2':'font/woff2','.png':'image/png'};
-const SITES=['Direct','OYO','Booking.com','MakeMyTrip','Goibibo','Agoda','Airbnb'];
+const SITES=['Booking.com','Mera Hotel','OYO'],WAS=['Direct,OYO','Direct,OYO,Booking.com,MakeMyTrip,Goibibo,Agoda,Airbnb'];
 const PATH_OK=/^(config|items|orders|stock|waste|stays|rstate|brand|slips)\/[\w-]{1,60}$/;
 function writeSafe(f,s){const t=f+'.tmp',fd=fs.openSync(t,'w');fs.writeSync(fd,s);fs.fsyncSync(fd);fs.closeSync(fd);fs.renameSync(t,f)}
 function openStore(dir){
@@ -18,7 +18,7 @@ function openStore(dir){
  }
  // settings added by newer versions
  const cfg=docs.get('config/main');
- if(cfg){const add={hotel:{name:'',address:'',phone:'',email:'',gstin:''},rates:{},via:SITES,nextInv:1,fullId:false};if(cfg.v.via&&cfg.v.via.join()=='Direct,OYO')docs.set('config/main',{v:{...add,...cfg.v,via:SITES},r:++seq});else if(Object.keys(add).some(k=>!(k in cfg.v)))docs.set('config/main',{v:{...add,...cfg.v},r:++seq})}
+ if(cfg){const add={hotel:{name:'',address:'',phone:'',email:'',gstin:''},rates:{},via:SITES,nextInv:1,fullId:false};if(cfg.v.via&&WAS.includes(cfg.v.via.join()))docs.set('config/main',{v:{...add,...cfg.v,via:SITES},r:++seq});else if(Object.keys(add).some(k=>!(k in cfg.v)))docs.set('config/main',{v:{...add,...cfg.v},r:++seq})}
  // compact on start, one line per document
  writeSafe(file,[...docs].map(([p,d])=>JSON.stringify([{p,...d}])).join('\n')+'\n');
  let day='',fd=fs.openSync(file,'a');
@@ -70,7 +70,7 @@ function staffMay(p,old,v){
  const o=old||{lines:[]},n=k=>(k.lines||[]).reduce((m,l)=>(m[l.id+'@'+l.price]=(m[l.id+'@'+l.price]||0)+l.q,m),{}),a=n(o),b=n(v);
  if(Object.keys(a).some(k=>!(b[k]>=a[k])))return false;
  if((v.lines||[]).some(l=>!(l.q>0)||!(l.price>=0)))return false;
- return['disc','discP','svc','gst','pay'].every(k=>String(o[k]||'')==String(v[k]||'')||(!old&&k=='gst'));
+ return['disc','discP','svc','pack','del','gst','pay'].every(k=>String(o[k]||'')==String(v[k]||'')||(!old&&k=='gst'));
 }
 // What a staff phone receives: rooms show only as occupied, never who is staying.
 function forStaff({p,v,r}){
