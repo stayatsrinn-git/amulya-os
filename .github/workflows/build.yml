@@ -35,6 +35,9 @@ jobs:
           $w = Get-Process 'Amulya OS' | Where-Object MainWindowTitle
           "window: $($w.MainWindowTitle)"
           if (!$w) { throw 'no window' }
+          Invoke-WebRequest http://127.0.0.1:4747/api/pdf -Method Post -Headers $h -Body '{"html":"<h1>Bill</h1>"}' -OutFile t.pdf
+          if ((Get-Content t.pdf -TotalCount 1) -notlike '%PDF*') { throw 'no pdf' }
+          "pdf: $((Get-Item t.pdf).Length) bytes"
       - name: Put it on the download page
         shell: pwsh
         env:
@@ -42,7 +45,42 @@ jobs:
         run: |
           $v = "v$((Get-Content package.json | ConvertFrom-Json).version)"
           gh release view $v *> $null
-          if ($LASTEXITCODE -eq 0) { gh release upload $v dist\Amulya-OS-Setup.exe --clobber }
-          else { gh release create $v dist\Amulya-OS-Setup.exe --title "Amulya OS $v" --notes "Neeche Amulya-OS-Setup.exe par click karke download karein." --target $env:GITHUB_SHA }
+          $a = 'dist\Amulya-OS-Setup.exe', 'dist\Amulya-OS-Setup.exe.blockmap', 'dist\latest.yml'
+          if ($LASTEXITCODE -eq 0) { gh release upload $v $a --clobber }
+          else { gh release create $v $a --title "Amulya OS $v" --notes "Neeche Amulya-OS-Setup.exe par click karke download karein." --target $env:GITHUB_SHA }
           if ($LASTEXITCODE -ne 0) { exit 1 }
           exit 0
+  self-update:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: An older copy must bring itself up to date
+        shell: pwsh
+        run: |
+          $new = (Get-Content package.json | ConvertFrom-Json).version
+          npm version 0.0.1 --no-git-tag-version
+          npx electron-builder --win --x64 --publish never
+          Start-Process dist\Amulya-OS-Setup.exe -ArgumentList '/S' -Wait
+          $exe = "$env:LOCALAPPDATA\Programs\amulya-os\Amulya OS.exe"
+          $log = "$env:APPDATA\Amulya OS\update.log"
+          "installed: $((Get-Item $exe).VersionInfo.ProductVersion)"
+          Start-Process $exe
+          for ($i = 0; $i -lt 120; $i++) { Start-Sleep 2; if ((Test-Path $log) -and (Select-String 'downloaded|error' $log -Quiet)) { break } }
+          Get-Content $log
+          $key = (Get-Content "$env:APPDATA\Amulya OS\data\settings.json" | ConvertFrom-Json).key
+          (Get-Process 'Amulya OS' | Where-Object MainWindowTitle).CloseMainWindow()
+          for ($i = 0; $i -lt 60; $i++) { Start-Sleep 2; if ((Test-Path $exe) -and (Get-Item $exe).VersionInfo.ProductVersion -like "$new*") { break } }
+          "now: $((Get-Item $exe).VersionInfo.ProductVersion)"
+          if ((Get-Item $exe).VersionInfo.ProductVersion -notlike "$new*") { throw 'did not update' }
+          Start-Sleep 10
+          Start-Process $exe
+          Start-Sleep 12
+          $s = Invoke-RestMethod http://127.0.0.1:4747/api/state -Headers @{ 'x-key' = $key }
+          "after update: version $($s.set.ver), documents $($s.docs.Count)"
+          if ($s.set.ver -ne $new) { throw 'wrong version running' }

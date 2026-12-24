@@ -1,5 +1,5 @@
 <!doctype html><html lang="hi-Latn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="icon" href="/icon.png"><link rel="apple-touch-icon" href="/icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Amulya OS"><meta name="theme-color" content="#0f4c3a">
+<link rel="icon" href="/icon.png"><link rel="apple-touch-icon" href="/icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Amulya OS"><meta name="theme-color" content="#f5f5f7">
 <title>Amulya OS</title>
 <style>
 @font-face{font-family:Inter;font-weight:400;src:url(/f/inter-latin-400-normal.woff2);unicode-range:U+0000-00FF,U+2000-206F,U+2212}
@@ -8,42 +8,56 @@
 @font-face{font-family:Inter;font-weight:600;src:url(/f/inter-latin-ext-600-normal.woff2);unicode-range:U+0100-02FF,U+20A0-20CF}
 @font-face{font-family:Inter;font-weight:700;src:url(/f/inter-latin-700-normal.woff2);unicode-range:U+0000-00FF,U+2000-206F,U+2212}
 @font-face{font-family:Inter;font-weight:700;src:url(/f/inter-latin-ext-700-normal.woff2);unicode-range:U+0100-02FF,U+20A0-20CF}
-@font-face{font-family:'Space Grotesk';font-weight:700;src:url(/f/space-grotesk-latin-700-normal.woff2)}
 [hidden]{display:none!important}
-:root{--bg:#f2f5f3;--card:#fff;--ink:#14201b;--brand:#0f4c3a;--gold:#f2b705;--line:#cdd8d2;--bad:#b3261e;color-scheme:light}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1613;--card:#17231e;--ink:#eaf2ee;--line:#31443b;color-scheme:dark}}
-:root[data-theme=dark]{--bg:#0e1613;--card:#17231e;--ink:#eaf2ee;--line:#31443b;color-scheme:dark}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 Inter,system-ui,sans-serif}
-header{background:var(--brand);color:#fff;padding:12px 16px;position:sticky;top:env(safe-area-inset-top,0px);z-index:2}
-header b{font:700 1.5rem 'Space Grotesk',system-ui,sans-serif}header small{display:block;opacity:.8}
-.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
-nav{display:flex;gap:6px;overflow-x:auto;margin-top:10px}
-main{max-width:920px;margin:auto;padding:14px 16px}
-button,input{font:600 1rem Inter,system-ui,sans-serif;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:9px 14px;min-height:46px}
-button{cursor:pointer;white-space:nowrap}button.on{background:var(--gold);border-color:var(--gold);color:#14201b}
-button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-input{width:100%;min-width:0;font-weight:400}input[type=number]{width:96px}input[type=file]{width:auto;max-width:100%}
-.r{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}
-.g{flex:1;min-width:130px}.low{border:2px solid var(--bad)}.off{opacity:.55}h2{font:700 1.2rem 'Space Grotesk',system-ui,sans-serif;margin:20px 0 6px}
-.floor{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
-.t{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:92px;white-space:normal;border-width:2px}
-.t b{font-size:1.5rem}.t small{font-weight:400}.t.run{background:var(--gold);border-color:var(--gold);color:#14201b}.t.bill{background:var(--bad);border-color:var(--bad);color:#fff}
-.cols{display:grid;gap:0 16px}@media(min-width:760px){.cols{grid-template-columns:1.3fr 1fr;align-items:start}}.cols>div{min-width:0}
-.big{width:100%;margin-top:8px}
-#toast{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--bad);color:#fff;padding:12px;border-radius:10px;z-index:5}
-select{font:400 1rem Inter,system-ui,sans-serif;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:9px;min-height:46px;max-width:100%}#toast.good{background:var(--brand)}.jump{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:100%;margin-top:10px;box-shadow:0 2px 10px #0004}@media(min-width:760px){.jump{display:none}}#side{scroll-margin-top:140px}@media(min-width:760px){#side{position:sticky;top:136px;max-height:calc(100vh - 146px);overflow-y:auto}}.qr{width:min(300px,100%);border-radius:10px;background:#fff}header.cut{background:var(--bad)}
-.cats{flex-wrap:nowrap;overflow-x:auto}@media(min-width:760px){.cats{flex-wrap:wrap}}main{max-width:1180px!important}
-.menu{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin-top:10px}@media(min-width:760px){.menu{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
-.c{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}.c.has{border:2px solid var(--gold)}
-.ph{border:0;border-radius:0;padding:0;aspect-ratio:4/3;width:100%;min-height:0;background:#dfe9e4 center/cover;color:#0f4c3a;font:700 1.9rem 'Space Grotesk',system-ui,sans-serif;position:relative}
-.ph em{position:absolute;right:6px;top:6px;background:#0f4c3a;color:#fff;font:600 .85rem Inter,sans-serif;padding:2px 7px;border-radius:7px}
-.nm{padding:7px 8px 0;font-size:.92rem;line-height:1.25;flex:1;overflow-wrap:anywhere}.ct{display:flex;align-items:center;gap:4px;padding:7px 8px 8px}.ct button{min-height:40px;padding:4px 0;flex:1;min-width:0}.ct b{min-width:20px;text-align:center}
-.c.off .ph{filter:grayscale(1)}.thumb{width:46px;height:46px;border-radius:8px;object-fit:cover}label.f{border:1px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer;min-height:46px}label.f input{display:none}.t.hold{border-style:dashed;border-color:var(--gold)}
-form[data-g]{display:grid;gap:12px;max-width:440px;margin:20px 0}form[data-g] p,form[data-g] h2{margin:0}
+:root{--bg:#f5f5f7;--card:#fff;--ink:#15171c;--mut:#6d717b;--line:#e8e8ec;--brand:#0e6b4f;--soft:#e6f3ee;--gold:#c8963e;--bad:#c2362b;--dark:#15171c;--sh:0 1px 2px #0f172a0a,0 8px 24px #0f172a0d;color-scheme:light}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15.5px/1.5 Inter,system-ui,sans-serif}
+h1,h2,h3{margin:0;font-family:Inter,system-ui,sans-serif;letter-spacing:-.02em}h1{font-size:1.65rem;line-height:1.15}h2{font-size:1.08rem;margin:26px 0 10px}
+button,input,select{font:600 .97rem Inter,system-ui,sans-serif;color:var(--ink);min-height:46px}
+button{cursor:pointer;white-space:nowrap;border:1px solid var(--line);border-radius:13px;background:var(--card);padding:9px 16px;transition:background .15s,transform .1s}button:hover{background:#fafafb}button:active{transform:scale(.98)}
+button.on{background:var(--brand);border-color:var(--brand);color:#fff}button.dk{background:var(--dark);border-color:var(--dark);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible,label:focus-within{outline:3px solid #0e6b4f55;outline-offset:1px}
+input,select{font-weight:500;border:1px solid var(--line);border-radius:13px;background:#fbfbfc;padding:9px 13px;width:100%;min-width:0}select{width:auto;max-width:100%}input[type=number]{width:104px}input::placeholder{color:#a3a6ae}input[type=file]{width:auto;max-width:100%}
+nav{position:fixed;z-index:4;background:var(--dark);display:flex}
+nav button{background:none;border:0;color:#a4a8b3;display:flex;align-items:center;gap:12px}nav button:hover{background:#ffffff12}nav button.on{background:#ffffff1c;color:#fff}nav button.on svg{color:#e2b566}nav svg{width:22px;height:22px;flex:none}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:22px 0 6px}header small{color:var(--mut);display:flex;align-items:center;gap:7px;font-size:.86rem;text-align:right}header small:before{content:"";width:8px;height:8px;border-radius:9px;background:#22a36f;flex:none}header.cut small{color:var(--bad)}header.cut small:before{background:var(--bad)}
+main{padding-bottom:40px}#wrap{max-width:1260px;margin:auto;padding:0 18px}
+@media(min-width:900px){nav{left:0;top:0;bottom:0;width:216px;flex-direction:column;gap:4px;padding:22px 12px}nav .m{display:none}nav button{justify-content:flex-start;width:100%}.logo{color:#fff;font-weight:700;font-size:1.22rem;letter-spacing:-.02em;padding:0 14px 20px}.logo i{color:#e2b566;font-style:normal}#wrap{margin-left:216px;padding:0 30px}}
+@media(min-width:1520px){#wrap{margin-left:calc(216px + (100vw - 1476px)/2)}}
+@media(max-width:899px){nav{left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));border-radius:24px;padding:7px;justify-content:space-around;box-shadow:0 10px 30px #0006}nav .d,.logo{display:none!important}nav button{flex:1;min-width:0;flex-direction:column;gap:3px;font-size:.7rem;padding:7px 2px;border-radius:17px}main{padding-bottom:120px}header small{max-width:46%}}
+.r{display:flex;gap:9px;align-items:center;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:13px 16px;margin:9px 0}
+.tip{color:var(--mut);font-size:.88rem;margin:10px 2px}.g{flex:1;min-width:130px}.low{border-color:var(--bad)}.off{opacity:.55}.mut{color:var(--mut)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}.stat{background:var(--card);border-radius:20px;padding:16px 18px;box-shadow:var(--sh);display:block;text-align:left;border:0;white-space:normal;min-height:0}.stat span{display:block;color:var(--mut);font-weight:500;font-size:.86rem}.stat b{font-size:1.55rem;letter-spacing:-.03em;font-weight:700;display:block;line-height:1.35}.stat small{color:var(--mut);font-weight:500;font-size:.82rem}.stat.hero{background:var(--dark);color:#fff}.stat.hero span,.stat.hero small{color:#b4b8c2}
+.panel{background:var(--card);border-radius:22px;box-shadow:var(--sh);padding:18px 20px;margin:12px 0}.panel h2{margin:0 0 10px}.panel .r{border:0;border-radius:0;border-top:1px solid var(--line);margin:0;padding:12px 0}.panel h2+.r{border-top:0}
+.two{display:grid;gap:0 16px}@media(min-width:760px){.two{grid-template-columns:1fr 1fr;align-items:start}}.two>*{min-width:0}
+.seg{display:inline-flex;background:#e9e9ed;border-radius:15px;padding:4px;gap:2px;max-width:100%;overflow-x:auto;margin:6px 0 4px}.seg button{border:0;background:none;color:var(--mut);min-height:42px}.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 4px #0002}
+.floor{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px;margin-top:12px}
+.t{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;min-height:104px;white-space:normal;text-align:left;border:0;border-radius:20px;box-shadow:var(--sh);padding:14px 15px}.t b{font-size:1.45rem;letter-spacing:-.03em;line-height:1}.t small{font-weight:500;color:var(--mut);line-height:1.35}
+.t.run{background:var(--brand);color:#fff}.t.run small{color:#cfe9df}.t.bill{background:#fbe3e0;color:#8d211a}.t.bill small{color:#a84b44}.t.hold{background:#fdf3df;color:#7a5510}.t.hold small{color:#9a7836}
+.rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-top:14px}
+.rm{background:var(--card);border-radius:22px;box-shadow:var(--sh);padding:18px;border:0;text-align:left;white-space:normal;display:flex;flex-direction:column;gap:10px;min-height:178px}.rm .n{display:flex;justify-content:space-between;align-items:center}.rm .n b{font-size:1.75rem;letter-spacing:-.04em;line-height:1}.rm p{margin:0;flex:1;font-weight:500;color:var(--mut);font-size:.92rem}.rm p b{color:var(--ink);display:block;font-size:1.02rem}.rm .r{margin:0;padding:0;border:0}.rm .r button{flex:1}
+.pill{font-size:.78rem;font-weight:700;border-radius:20px;padding:4px 11px;white-space:nowrap}.p0{background:#dff5ea;color:#0b6b48}.p1{background:#fbe3e0;color:#a12a20}.p2{background:#fdeecb;color:#85600a}.p3{background:#e0ebfb;color:#234f94}.p4{background:#ececf0;color:#4b4f59}
+.cats{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}.cats button{border-radius:24px;flex:none;min-height:42px}
+.menu{display:grid;grid-template-columns:repeat(auto-fill,minmax(106px,1fr));gap:12px;margin-top:12px}@media(min-width:900px){.menu{grid-template-columns:repeat(auto-fill,minmax(142px,1fr))}}
+.c{background:var(--card);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;box-shadow:var(--sh)}.c.has{box-shadow:0 0 0 2.5px var(--brand)}
+.ph{border:0;border-radius:0;padding:0;aspect-ratio:4/3;width:100%;min-height:0;background:linear-gradient(140deg,#efece5,#e1dccf) center/cover;color:#9b8a63;font:700 1.9rem Inter,sans-serif;position:relative}.ph:hover{background-color:#eee}.ph em{position:absolute;left:8px;bottom:8px;background:#fff;color:var(--ink);font:700 .85rem Inter,sans-serif;padding:3px 9px;border-radius:9px;box-shadow:0 1px 4px #0003}
+.nm{padding:9px 11px 0;font-size:.9rem;font-weight:600;line-height:1.3;flex:1;overflow-wrap:anywhere}.ct{display:flex;align-items:center;gap:5px;padding:9px 10px 11px}.ct button{min-height:40px;padding:4px 0;flex:1;min-width:0;border-radius:11px}.ct b{min-width:22px;text-align:center}.c.off .ph{filter:grayscale(1)}
+.cols{display:grid;gap:0 20px}.cols>div{min-width:0}@media(min-width:900px){.cols{grid-template-columns:1.55fr 1fr;align-items:start}#side{position:sticky;top:14px;max-height:calc(100vh - 28px);overflow-y:auto}.jump{display:none}}
+#side{background:var(--card);border-radius:22px;box-shadow:var(--sh);padding:18px;scroll-margin-top:12px}#side h2{margin:14px 0 6px}#side h2:first-child{margin-top:0}#side .r{border:0;border-top:1px solid var(--line);border-radius:0;padding:11px 0;margin:0}
+.jump{position:sticky;bottom:98px;width:100%;margin-top:12px;box-shadow:0 8px 22px #0e6b4f55;z-index:3}
+.tot{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;border-top:1px solid var(--line);padding-top:13px;margin-top:6px}.tot b{font-size:1.7rem;letter-spacing:-.03em;line-height:1.1}
+.more{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:14px}.more button{min-height:112px;border:0;box-shadow:var(--sh);border-radius:20px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;padding:17px}.more svg{width:26px;height:26px;color:var(--brand)}
+.fm{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:13px 14px}.fm label{display:block;font-size:.86rem;font-weight:600;color:var(--mut)}.fm label input,.fm label select{width:100%;margin-top:5px}.fm .w{grid-column:1/-1}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:11px}.pick button{min-height:76px;white-space:normal}.pick button small{display:block;font-weight:500;opacity:.75}.btns{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}
+.thumb{width:46px;height:46px;border-radius:11px;object-fit:cover}label.f{border:1px solid var(--line);border-radius:13px;padding:10px 14px;cursor:pointer;min-height:46px;font-weight:600}label.f input{position:absolute;opacity:0;width:1px;height:1px}.qr{width:min(300px,100%);border-radius:14px;background:#fff}.br{max-height:90px;max-width:190px;background:#fff}
+form[data-g]{display:grid;gap:12px;max-width:440px;margin:18px 0}form[data-g] p{margin:0}
+#toast{position:fixed;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);bottom:calc(104px + env(safe-area-inset-bottom,0px));background:var(--bad);color:#fff;padding:13px 20px;border-radius:15px;z-index:9;font-weight:600;box-shadow:0 10px 30px #0004}#toast.good{background:var(--dark)}#upd{display:flex;gap:12px;align-items:center;justify-content:space-between;background:#fdf3df;border-radius:16px;padding:10px 16px;margin-top:14px}
+.ct button.on{background:var(--soft);border-color:var(--soft);color:var(--brand)}#side input[type=number]{width:74px}@media(min-width:900px){#toast{bottom:26px;margin-left:108px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head><body>
-<header><div class="top"><div><b>Amulya OS</b><small id="state">Data jud raha hai…</small></div></div><nav id="nav"></nav></header>
-<main id="v"></main><div id="toast" role="status" hidden></div>
+<nav id="nav" aria-label="Menu"></nav><div id="wrap"><div id="upd" hidden></div><header><h1 id="ttl">Amulya OS</h1><small id="state">Data jud raha hai…</small></header>
+<main id="v"></main></div><div id="toast" role="status" hidden></div>
 <script>
 function fresh(){
  const items=[];let id=1;
@@ -51,10 +65,10 @@ function fresh(){
  return{name:'Amulya',address:'',gstin:'',gst:0,pays:['UPI','Cash'],cats:['Chinese','Continental','Beverages'],items,
  types:[{name:'Table',com:0},{name:'Room',com:0},{name:'Takeaway',com:0},{name:'Swiggy',com:0},{name:'Zomato',com:0}],
  tables:Array.from({length:20},(_,i)=>String(i+1)),rooms:['101','102','103','104','105','106'],
- stock:[],waste:[],orders:[],nid:1000,no:1};
+ hotel:{name:'',address:'',phone:'',email:'',gstin:''},rates:{},via:['Direct','OYO'],nextInv:1,stays:[],rstate:[],brand:[],stock:[],waste:[],orders:[],nid:1000,no:1};
 }
 let S={...fresh(),items:[]},last={},ready=0,pc=null,qrFor='staff',set={},armed='',dirty=false;
-let cur=null,carts={},notes={},move=false,tab='Tables',cat='*',find='',span='60 min',role='owner',type='Table',place='',range='Aaj',sec='Menu items';
+let cur=null,carts={},notes={},move=false,tab='Home',cat='*',find='',span='60 min',role='owner',type='Table',place='',range='Aaj',sec='Menu items';
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const rs=n=>'₹'+Math.round(n).toLocaleString('en-IN');
@@ -77,8 +91,8 @@ const mins=t=>Math.max(0,Math.round((Date.now()-t)/60000));
 const text=o=>o.lines.map(l=>l.q+'× '+esc(l.name)).join(', ');
 const where=o=>esc(o.type+(o.place?' '+o.place:''));
 const toast=(m,good)=>{const t=$('toast');t.className=good?'good':'';t.textContent=m;t.hidden=false;clearTimeout(t.h);t.h=setTimeout(()=>t.hidden=true,3500)};
-const COLS=['items','orders','stock','waste'];
-const CONF=['name','address','gstin','gst','pays','cats','types','tables','rooms'];
+const COLS=['items','orders','stock','waste','stays','rstate','brand'];
+const CONF=['name','address','gstin','gst','pays','cats','types','tables','rooms','hotel','rates','via','nextInv'];
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function docs(){const m={};m['config/main']=JSON.stringify(Object.fromEntries(CONF.map(k=>[k,S[k]])));COLS.forEach(c=>S[c].forEach(x=>{if(!x.id)x.id=uid();m[c+'/'+x.id]=JSON.stringify(x)}));return m}
 // Only what changed is sent. The PC refuses a change made on an old copy, so two devices never overwrite each other.
@@ -105,14 +119,15 @@ function save(){return busy||(busy=(async()=>{let ok=true;
   catch{link(false);await new Promise(r=>setTimeout(r,1500));continue}
   if(q.ok){const sent=Object.fromEntries(d.map(x=>[x.p,x.j]));
    j.ok.forEach(({p,v,r})=>{if(v==null){delete rev[p];delete last[p];return}rev[p]=r;last[p]=sent[p];
-    if(p.startsWith('orders/')){const o=S.orders.find(o=>o.id==v.id),w=JSON.parse(sent[p]);if(o&&w.no!=v.no){o.no=v.no;w.no=v.no;last[p]=JSON.stringify(w)}}});un.forEach(k=>delete undo[k])}
+    if(p.startsWith('orders/')){const o=S.orders.find(o=>o.id==v.id),w=JSON.parse(sent[p]);if(o&&w.no!=v.no){o.no=v.no;w.no=v.no;last[p]=JSON.stringify(w)}}
+    if(p.startsWith('stays/')){const o=S.stays.find(o=>o.id==v.id),w=JSON.parse(sent[p]);if(o&&w.inv!=v.inv){o.inv=v.inv;w.inv=v.inv;last[p]=JSON.stringify(w)}}});un.forEach(k=>delete undo[k])}
   else{ok=false;Object.entries(undo).forEach(([k,c])=>{carts[k]=c.cart;Object.assign(notes,c.notes)});undo={};
    toast(q.status==403?(j.locked?'Admin band hai. Password daalkar dobara karein.':'Ye kaam sirf counter se hoga.'):q.status==409?'Isi waqt doosre device se badlav hua. Taaza data aa gaya, dobara karein.':'Save nahi hua, dobara karein.');await load(true)}
  }
  take(later);later=[];return ok})().finally(()=>{busy=null;redraw()}))}
 async function load(force){
  const g=gen,q=await api('state');if(q.status==401){$('state').textContent='Ye link purana hai. Computer par Admin > Phone jodein se QR dobara scan karein.';throw 'key'}
- const j=await q.json();if(!force&&g!=gen)return load();const mine=force||!ready?[]:diff().map(x=>x.p),has=new Set(j.docs.map(d=>d.p));set=j.set;role=j.role;if(!boss()&&!STAFF.includes(tab))tab='Tables';
+ const j=await q.json();if(!force&&g!=gen)return load();const mine=force||!ready?[]:diff().map(x=>x.p),has=new Set(j.docs.map(d=>d.p));set=j.set;role=j.role;if(!boss()&&!STAFF.includes(tab))tab='Tables';upd();
  docs();
  if(!ready){COLS.forEach(c=>S[c]=[]);last={}}
  for(const p of new Set([...Object.keys(last),...Object.keys(docs())]))if(!has.has(p)&&(force||rev[p])){put(p,null);delete last[p];delete rev[p]}
@@ -124,43 +139,175 @@ function start(){
  const es=new EventSource('/api/live?k='+K0);
  es.onmessage=e=>{const m=JSON.parse(e.data);
   if(m.hi){(busy?Promise.resolve():load()).then(()=>{if(diff().length)save()}).catch(()=>{});return}
-  if(m.set){set=m.set;redraw();return}
+  if(m.set){set=m.set;upd();redraw();return}
   if(busy)later.push(...m.ch);else if(take(m.ch))redraw()};
  es.onerror=()=>{if(ready)link(false);else load().catch(()=>{});if(es.readyState==2)setTimeout(()=>location.reload(),4000)};
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ready&&!busy)load().catch(()=>{})});
 }
+const upd=()=>{const u=$('upd');u.hidden=!(set.update&&boss());if(!u.hidden)u.innerHTML=`<span>Naya version ${esc(set.update)} taiyar hai. App band karke kholne par lag jayega.</span>${b('Abhi lagayein','upnow')}`};
 const STAFF=['Tables','Order','Kitchen'];
 async function getPc(){try{pc=await(await api('pc')).json()}catch{pc={remote:true}}redraw()}
-function redraw(){const a=document.activeElement;if(a&&a.tagName=='INPUT'&&$('v').contains(a)){dirty=true;return}dirty=false;draw()}
+function redraw(){const a=document.activeElement;if(a&&(a.tagName=='INPUT'||a.tagName=='SELECT')&&$('v').contains(a)){dirty=true;return}dirty=false;draw()}
 function file(name,data){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}
-const inRange=t=>range=='Sab'||(range=='Aaj'?new Date(t).toDateString()==new Date().toDateString():Date.now()-t<7*864e5);
+const inRange=t=>range=='Sab'||(range=='Aaj'?new Date(t).toDateString()==new Date().toDateString():Date.now()-t<(range=='30 din'?30:7)*864e5);
 function group(list,key,val){const m={};list.forEach(x=>m[key(x)]=(m[key(x)]||0)+val(x));return Object.entries(m).sort((a,b)=>b[1]-a[1])}
 const table=(rows,f=rs)=>rows.map(([k,v])=>row(`<span class="g">${esc(k)}</span><b>${f(v)}</b>`)).join('')||row('Abhi koi data nahi');
+
+const IC={Home:'M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',Tables:'M4 3v7a3 3 0 0 0 6 0V3M7 3v18M17 21v-8M17 13c-2 0-3-2-3-5s1-5 3-5v10',Rooms:'M3 19V6M3 15h18v4M21 15v-3a3 3 0 0 0-3-3h-7v6M7 12a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3',Kitchen:'M6 14a4 4 0 1 1 1-7.9 5 5 0 0 1 10 0A4 4 0 1 1 18 14v6H6zM6 17h12',Bills:'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',Report:'M4 20V10M10 20V4M16 20v-7M21 20H3',Analytics:'M3 17l6-6 4 4 8-9M15 6h6v6',Inventory:'M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8',Admin:'M4 7h10M18 7h2M4 17h2M10 17h10M16 4.5v5M8 14.5v5',More:'M5 12h.01M12 12h.01M19 12h.01'};
+const NAME={Home:'Home',Tables:'Restaurant',Order:'Order',Rooms:'Bookings',Entry:'Nayi entry',Stay:'Booking',Kitchen:'Kitchen',Bills:'Bills',Report:'Report',Analytics:'Analytics',Inventory:'Stock',Admin:'Admin',More:'More'};
+const ic=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${k=='More'?3:1.8}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${IC[k]}"/></svg>`;
+const tip=h=>`<p class="tip">${h}</p>`,panel=(h,c)=>`<section class="panel">${h?`<h2>${h}</h2>`:''}${c}</section>`,seg=l=>`<div class="seg">${l.join('')}</div>`;
+const big=(t,a,c='on')=>`<button data-a="${esc(a)}" class="${c}" style="width:100%">${esc(t)}</button>`;
+const stat=(l,v,s='',a='',c='')=>`<${a?'button data-a="'+esc(a)+'"':'div'} class="stat ${c}"><span>${l}</span><b>${v}</b><small>${s}</small></${a?'button':'div'}>`;
+// ---- hotel ----
+const DAY=864e5,stayIn=r=>S.stays.find(s=>s.room==r&&s.status=='in');
+const qty=s=>s.kind=='Hourly'?1:Math.max(1,+s.nights||1);
+const gstOf=r=>+r>7500?18:5;
+const base=s=>(+s.rate||0)*qty(s),tax=s=>base(s)*(+s.gst||0)/200,stotal=s=>Math.round(base(s)+2*tax(s));
+const paidOf=s=>(s.pays||[]).reduce((a,p)=>a+p.amt,0),due=s=>stotal(s)-paidOf(s);
+const outAt=s=>s.kind=='Hourly'?s.inT+(+s.hours||0)*36e5:(d=>{d.setHours(0,0,0,0);d.setDate(d.getDate()+qty(s));return +d})(new Date(s.inT));
+const dt=t=>new Date(t).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}),tm=t=>new Date(t).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}),dtt=t=>dt(t)+', '+tm(t);
+const late=s=>s.kind=='Hourly'?(Date.now()>outAt(s)?'Samay poora':''):(d=>Date.now()>d+DAY?'Check-out baaki':Date.now()>=d?'Aaj check-out':'')(outAt(s));
+const rateOf=r=>+(S.rates||{})[r]||2000;
+const food=s=>S.orders.find(o=>isOpen(o)&&o.type=='Room'&&o.place==s.room);
+const invNo=s=>'INV-'+String(s.inv||0).padStart(4,'0');
+const roomSt=r=>(S.rstate.find(x=>x.room==r)||{}).s||'';
+const setSt=(r,s)=>{const x=S.rstate.find(x=>x.room==r);if(x)x.s=s;else S.rstate.push({id:uid(),room:r,s})};
+let bk=null,stayId='',rq='',sg='Tables';
+const loc=t=>{const d=new Date(t-new Date(t).getTimezoneOffset()*6e4);return d.toISOString().slice(0,16)};
+const newBk=r=>({room:r,kind:'',name:'',phone:'',idType:'Aadhaar',id4:'',others:'',via:S.via[0],company:'',cgst:'',caddr:'',inT:Date.now(),nights:1,hours:'',rate:rateOf(r),custom:false,part:false,amt:'',m:''});
+const bf=(l,f,type='text',ph='',x='')=>`<label>${l}<input data-c="bk|${f}" type="${type}" value="${esc(f=='inT'?loc(bk.inT):bk[f]??'')}" placeholder="${ph}" ${x}></label>`;
+const bkCalc=()=>({...bk,gst:gstOf(bk.rate)});
+const bkTot=()=>{if(!bk.kind)return '<p class="mut">Pehle Hourly ya Day-Night chunein.</p>';const s=bkCalc();return `<div class="tot"><span class="mut">${bk.kind=='Hourly'?(bk.hours||'?')+' ghante, poori booking':qty(s)+' raat × '+rs(s.rate)} = ${rs(base(s))}<br>GST ${s.gst}% ${rs(2*tax(s))}<br>Check-out ${bk.kind=='Hourly'?(bk.hours?dtt(outAt(s)):'ghante daalein'):dt(outAt(s))}</span><b>${rs(stotal(s))}</b></div>`};
+function words(n){const a=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'],b=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+ const f=n=>n<20?a[n]:n<100?b[n/10|0]+(n%10?' '+a[n%10]:''):n<1e3?a[n/100|0]+' Hundred'+(n%100?' '+f(n%100):''):n<1e5?f(n/1e3|0)+' Thousand'+(n%1e3?' '+f(n%1e3):''):n<1e7?f(n/1e5|0)+' Lakh'+(n%1e5?' '+f(n%1e5):''):f(n/1e7|0)+' Crore'+(n%1e7?' '+f(n%1e7):'');return 'Rupees '+(f(Math.round(n))||'Zero')+' Only'}
+const money=n=>'₹'+(+n).toLocaleString('en-IN',{maximumFractionDigits:2,minimumFractionDigits:n%1?2:0});
+const pic=i=>{const x=S.brand.find(b=>b.id==i);return x&&/^data:image\/(png|jpeg);base64,[\w+/=]+$/.test(x.img||'')?x.img:''};
+function hotelBill(s){const h=S.hotel,d=(k,v)=>v?`<div><span>${k}</span><b>${esc(v)}</b></div>`:'',H=s.kind=='Hourly',ot=(s.others||'').split(',').map(x=>x.trim()).filter(Boolean),sg=pic('sign'),st=pic('stamp'),bal=due(s);
+return `<!doctype html><meta charset=utf-8><meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';img-src data:"><title>${invNo(s)}</title><style>
+@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0 auto;width:210mm;padding:9mm 9mm 0;font:10.5pt/1.5 "Times New Roman","Liberation Serif",serif;color:#111;-webkit-print-color-adjust:exact}
+h1{font-size:19pt;margin:0;letter-spacing:.06em;line-height:1.2}.top{display:flex;justify-content:space-between;gap:8mm;border-bottom:3px solid #111;padding-bottom:5mm}.top p{margin:1px 0;color:#444}.r{text-align:right;white-space:nowrap}
+.t{font-style:italic;font-weight:700;font-size:26pt;line-height:1.1;color:#c0392b;letter-spacing:.04em}.gst{display:inline-block;background:#f4f4f4;border-left:4px solid #c0392b;padding:4px 10px;font-weight:700;margin-top:5px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:7mm;margin:5mm 0}.box{border:1px solid #111;padding:4mm;overflow-wrap:anywhere}h2{font-size:10pt;letter-spacing:.14em;color:#c0392b;border-bottom:2px solid #c0392b;margin:0 0 3mm;padding-bottom:4px}
+.box div{display:grid;grid-template-columns:30mm 1fr;margin:2px 0}.box div span{color:#666}.paid{background:#d1fae5;border:1px solid #166534;color:#166534;padding:0 9px;border-radius:3px;justify-self:start}.due{background:#fee2e2;border-color:#991b1b;color:#991b1b}
+table{width:100%;border-collapse:collapse}th{background:#111;color:#fff;text-align:left;padding:8px 12px;font-size:9.5pt;letter-spacing:.1em}td{padding:10px 12px;border-bottom:1px solid #111}th:last-child,td:last-child{text-align:right}
+.low{display:flex;justify-content:space-between;align-items:flex-end;gap:8mm;margin-top:6mm;color:#444}.sum{width:86mm;flex:none;border:1px solid #111;color:#111}.sum div{display:flex;justify-content:space-between;padding:6px 12px;border-bottom:1px solid #ddd}.sum .tot{background:#111;color:#fff;font-weight:700;font-size:12.5pt}.sum .ok{background:#f0fdf4;color:#166534;font-weight:700}
+.sg{width:80mm;text-align:center;margin:5mm 0 0 auto;break-inside:avoid}.im{height:34mm;position:relative}.im img{position:absolute}.st{height:34mm;left:3mm;top:0;opacity:.9}.si{max-height:19mm;max-width:42mm;left:32mm;top:11mm}
+.ft{text-align:center;border-top:4px double #111;margin-top:4mm;padding-top:3mm;color:#666}.ft b{display:block;color:#c0392b;letter-spacing:.12em;font-size:12pt}</style>
+<div class=top><div><h1>${esc(h.name||'')}</h1><p>${esc(h.address||'')}${h.phone?`<p>Phone: ${esc(h.phone)}`:''}${h.email?`<p>Email: ${esc(h.email)}`:''}${h.gstin?`<div class=gst>GSTIN: ${esc(h.gstin)}</div>`:''}</div><div class=r><div class=t>Booking Invoice</div><b>Invoice No: ${invNo(s)}</b><p>Date: ${dt(s.t)}</div></div>
+<div class=two><div class=box><h2>GUEST DETAILS</h2>${d('Name',s.name)+d('Phone',s.phone)+d('ID Proof',s.id4?s.idType+' XXXX '+s.id4:'')+d('Booked Via',s.via)+d('Company',s.company)+d('Guest GSTIN',s.cgst)+d('Address',s.caddr)}${ot.length?`<h2 style="margin-top:4mm">ADDITIONAL GUESTS</h2>`+ot.map((n,i)=>d(i+2+'.',n)).join(''):''}</div>
+<div class=box><h2>BOOKING INFO</h2>${d('Room','Room '+s.room)+d('Type',s.kind)+(H?d('Hours',s.hours+' Hours'):d('Nights',qty(s)+(qty(s)>1?' Nights':' Night')))+d('Check-in',dtt(s.inT))+d('Check-out',s.end?dtt(s.end):H?dtt(outAt(s)):dt(outAt(s)))+d('Status',{in:'CHECKED IN',out:'CHECKED OUT',cancel:'CANCELLED'}[s.status])}<div><span>Payment</span><b class="paid ${bal>0?'due':''}">${bal>0?'BALANCE '+rs(bal):'PAID'}</b></div>${d('Pay Method',[...new Set((s.pays||[]).map(p=>p.m))].join(', '))}</div></div>
+<table><tr><th>DESCRIPTION<th>SAC<th>${H?'HOURS':'NIGHTS'}<th>RATE<th>AMOUNT<tr><td>Room ${esc(s.room)} Charges<td>996311<td>${H?esc(s.hours):qty(s)}<td>${money(s.rate)}<td><b>${money(base(s))}</b></table>
+<div class=low><div>${words(stotal(s))}</div><div class=sum><div><span>Room Charges</span><b>${money(base(s))}</b></div><div><span>CGST (${s.gst/2}%)</span><b>${money(tax(s))}</b></div><div><span>SGST (${s.gst/2}%)</span><b>${money(tax(s))}</b></div>${Math.abs(stotal(s)-base(s)-2*tax(s))>.004?`<div><span>Round off</span><b>${(stotal(s)-base(s)-2*tax(s)).toFixed(2)}</b></div>`:''}<div class=tot><span>Total Amount</span><span>${rs(stotal(s))}</span></div><div class=ok><span>Paid</span><span>${rs(paidOf(s))}</span></div><div class=ok><span>Balance</span><span>${rs(bal)}</span></div></div></div>
+<div class=sg><b>For ${esc(h.name||'')}</b><div class=im>${st?`<img class=st src="${st}">`:''}${sg?`<img class=si src="${sg}">`:''}</div>Authorised Signatory</div>
+<div class=ft><b>THANK YOU FOR STAYING WITH US!</b>${[h.phone&&'Ph: '+esc(h.phone),esc(h.email||'')].filter(Boolean).join(' | ')}</div>`}
+const hotelReady=()=>S.hotel.name&&S.hotel.gstin;
+async function printHotel(s){if(!hotelReady())return toast('Pehle Admin > Hotel mein hotel ka naam aur GST number daalein.');toast('Bill print ho raha hai…',1);
+ try{const r=await(await api('print',{title:invNo(s),html:hotelBill(s),a4:true})).json();if(r.ok)toast('Print ho gaya.',1);else toast(/cancel/i.test(r.why||'')?'Print cancel kiya gaya.':'Print nahi hua. Admin > Printer dekhein, ya PDF banayein.')}catch{toast('Print nahi hua. Computer se connection nahi hai.')}}
+async function pdfHotel(s){if(!hotelReady())return toast('Pehle Admin > Hotel mein hotel ka naam aur GST number daalein.');toast('PDF ban raha hai…',1);
+ try{const q=await api('pdf',{title:invNo(s),html:hotelBill(s)});if(!q.ok)throw 0;const a=document.createElement('a');a.href=URL.createObjectURL(await q.blob());a.download=invNo(s)+'.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}catch{toast('PDF nahi bana.')}}
+const hotelPays=()=>S.stays.filter(s=>s.status!='cancel').flatMap(s=>(s.pays||[]).filter(p=>inRange(p.t)));
+const HV={
+Home(){
+ const day=t=>new Date(t).toDateString()==new Date().toDateString(),o=S.orders.filter(o=>o.status=='settled'&&day(o.end||o.t)),hp=S.stays.filter(s=>s.status!='cancel').flatMap(s=>(s.pays||[]).filter(p=>day(p.t)));
+ const sale=o.reduce((s,x)=>s+total(x),0),ho=hp.reduce((s,p)=>s+p.amt,0),run=S.orders.filter(isOpen),pend=S.orders.filter(o=>o.status=='settled'&&o.pay=='Pending').reduce((s,x)=>s+total(x),0)+S.stays.filter(s=>s.status!='cancel').reduce((a,s)=>a+Math.max(0,due(s)),0);
+ const occ=S.rooms.filter(stayIn),bt=S.tables.filter(p=>run.some(o=>o.type=='Table'&&o.place==p)).length,lt=S.stays.filter(s=>s.status=='in'&&late(s)),low=S.stock.filter(s=>+s.qty<=+s.min);
+ const split=(l,k,v)=>table(group(l,k,v));
+ return `<div class="stats">${stat('Aaj ki kul aamdani',rs(sale+ho),'Restaurant '+rs(sale)+' · Hotel '+rs(ho),'','hero')}${stat('Bhare table',bt+' / '+S.tables.length,run.length+' order chal rahe','tab|Tables')}${stat('Bhare room',occ.length+' / '+S.rooms.length,S.rooms.length-occ.length+' khaali','tab|Rooms')}${stat('Payment baaki',rs(pend),'Sab din ka','tab|Bills')}</div>
+ <div class="btns">${b('+ Naya order','seg|Tables',1)}${b('Room service','seg|Room')}${b('+ Room entry','tab|Rooms')}</div>`+
+ (lt.length?panel('Dhyan dein',lt.map(s=>row(`<span class="g"><b>Room ${esc(s.room)}</b> · ${esc(s.name)}</span><span class="pill p2">${late(s)}</span>${b('Kholein','stay|'+s.id)}`)).join('')):'')+
+ (low.length?panel('Stock kam hai',row(low.map(s=>esc(s.name||'Bina naam')+' ('+s.qty+')').join(', '))):'')+
+ `<div class="two">${panel('Restaurant, aaj',split(o,x=>x.pay,total))}${panel('Hotel, aaj',split(hp,p=>p.m,p=>p.amt))}</div>`;
+},
+Rooms(){
+ const st=r=>{const s=stayIn(r);return s?(late(s)?'late':'in'):roomSt(r)||'free'},all=S.rooms.map(r=>[r,st(r)]),n=(...k)=>all.filter(x=>k.includes(x[1])).length;
+ const P={free:['Khaali','p0'],in:['Bhara','p1'],clean:['Safai','p2'],repair:['Repair','p3']};
+ const card=([r,k])=>{const s=stayIn(r),f=s&&food(s);
+  return `<div class="rm"><span class="n"><b>${esc(r)}</b><span class="pill ${k=='late'?'p2':P[k][1]}">${k=='late'?late(s):P[k][0]}</span></span><p>${s?`<b>${esc(s.name)}</b>${s.kind} · ${s.kind=='Hourly'?tm(outAt(s)):dt(outAt(s))} tak${f?'<br>Khana '+rs(f.lines.length?total(f):held(f)):''}${due(s)>0?'<br>Baaki '+rs(due(s)):''}`:`<b>${rs(rateOf(r))}</b>${k=='free'?'GST alag':k=='clean'?'Safai chal rahi hai':'Abhi band hai'}`}</p><div class="r">${s?b('Kholein','stay|'+s.id,1):k=='free'?b('Entry karein','entry|'+r,1)+b('Band karein','rst|'+r+'|repair'):b(k=='clean'?'Saaf ho gaya':'Theek ho gaya','rst|'+r+'|',1)}</div></div>`};
+ const q=rq.trim().toLowerCase(),old=S.stays.filter(s=>s.status!='in'&&(!q||(s.name+' '+s.phone+' '+s.room+' '+invNo(s)).toLowerCase().includes(q))).sort((a,b)=>b.t-a.t).slice(0,60);
+ return `<div class="stats">${stat('Khaali',n('free'))}${stat('Bhare',n('in','late'))}${stat('Safai',n('clean'))}${stat('Repair',n('repair'))}</div><div class="rooms">${all.map(card).join('')}</div>
+ <h2>Purani bookings</h2><input id="rq" value="${esc(rq)}" placeholder="Naam, phone, room ya bill number" aria-label="Booking dhundein"><div id="old">${old.map(oldRow).join('')||tip('Abhi koi purani booking nahi.')}</div>`;
+},
+Entry(){
+ if(!bk)return row('Pehle room chunein.')+b('Rooms dekhein','tab|Rooms',1);
+ const full=stotal(bkCalc());
+ return panel('Room '+esc(bk.room)+(bk.eid?' ki booking badlein':''),`<div class="pick"><button data-a="bkind|Hourly" class="${bk.kind=='Hourly'?'on':''}">Hourly<small>Kuch ghante ke liye</small></button><button data-a="bkind|Day-Night" class="${bk.kind=='Day-Night'?'on':''}">Day-Night<small>Raat ke hisaab se</small></button></div>`)+
+ panel('Mehmaan',`<div class="fm">${bf('Naam *','name')}${bf('Phone *','phone','tel')}<label>ID<select data-c="bk|idType">${['Aadhaar','Driving Licence','Voter ID','Passport'].map(x=>`<option ${x==bk.idType?'selected':''}>${x}</option>`).join('')}</select></label>${bf('ID ke aakhri 4 ank','id4','text','1234','maxlength="4"')}${bf('Saath ke mehmaan','others','text','Naam, comma se alag')}<label>Booking kahan se<select data-c="bk|via">${S.via.map(x=>`<option ${x==bk.via?'selected':''}>${esc(x)}</option>`).join('')}</select></label></div>${tip('Poora ID number bill par nahi chhapta. ID ki copy apne register mein rakhein.')}`)+
+ panel('Company ka bill (zaroorat ho to)',`<div class="fm">${bf('Company ka naam','company')}${bf('Unka GST number','cgst','text','15 akshar','maxlength="15"')}${bf('Company ka pata','caddr')}</div>`)+
+ panel('Samay aur kiraya',`<div class="fm">${bf('Check-in','inT','datetime-local')}${bk.kind=='Hourly'?bf('Kitne ghante *','hours','number','','min="1" step="1"'):bk.kind?bf('Kitni raat *','nights','number','','min="1" step="1"'):''}</div><div class="btns">${b('Room rate '+rs(rateOf(bk.room)),'brate|0',!bk.custom)}${b('Custom rate','brate|1',bk.custom)}${bk.custom?`<input data-c="bk|rate" type="number" min="0" value="${esc(bk.rate)}" aria-label="Custom rate" style="width:150px">`:''}</div><div id="bktot">${bkTot()}</div>`)+
+ (bk.eid?'':panel('Payment',`<div class="btns">${b('Poora payment','bpart|0',!bk.part)}${b('Kuch abhi, baaki baad mein','bpart|1',bk.part)}${bk.part?`<input data-c="bk|amt" type="number" min="0" value="${esc(bk.amt)}" placeholder="Kitna mila" aria-label="Kitna mila" style="width:150px">`:''}</div><div class="btns">${S.pays.map(p=>b(p,'bm|'+p,bk.m==p)).join('')}</div>`))+
+ `<div class="btns">${big(bk.eid?'Badlav save karein':'Entry pakki karein','checkin')}${b('Wapas','tab|Rooms')}</div>`;
+},
+Stay(){
+ const s=S.stays.find(s=>s.id==stayId);if(!s)return row('Booking nahi mili.');
+ const f=food(s),live=s.status=='in',D=(k,v)=>v?row(`<span class="g mut">${k}</span><b>${esc(v)}</b>`):'';
+ const fo=S.orders.filter(o=>o.stay==s.id&&o.status=='settled');
+ return panel(`Room ${esc(s.room)} · ${esc(s.name)}`,`<span class="pill ${live?'p1':s.status=='out'?'p0':'p4'}">${live?late(s)||'Bhara':s.status=='out'?'Check-out ho gaya':'Cancelled'}</span><div class="btns">${b('Room ka bill print','hprint|'+s.id,1)}${b('PDF banayein','hpdf|'+s.id)}${live?b('Booking badlein','hedit|'+s.id):''}</div>`)+
+ `<div class="two">${panel('Booking',D('Bill number',invNo(s))+D('Phone',s.phone)+D('Type',s.kind+(s.kind=='Hourly'?', '+s.hours+' ghante':', '+qty(s)+' raat'))+D('Check-in',dtt(s.inT))+D('Check-out',s.end?dtt(s.end):s.kind=='Hourly'?dtt(outAt(s)):dt(outAt(s)))+D('ID',s.id4?s.idType+' XXXX '+s.id4:'')+D('Saath mein',s.others)+D('Kahan se',s.via)+D('Company',s.company)+D('GST number',s.cgst))}
+ <div>${panel('Kiraya',D(s.kind=='Hourly'?'Poori booking':qty(s)+' × '+rs(s.rate),rs(base(s)))+D('GST '+s.gst+'%',rs(2*tax(s)))+D('Kul',rs(stotal(s)))+D('Mila',rs(paidOf(s))+((s.pays||[]).length?' ('+[...new Set(s.pays.map(p=>p.m))].join(', ')+')':''))+(due(s)>0&&s.status!='cancel'?row(`<span class="g">Baaki <b>${rs(due(s))}</b></span>${S.pays.map(p=>b(p+' mila','hpay|'+s.id+'|'+p)).join('')}`):'')+(due(s)<0?row(`Zyada mila hai: ${rs(-due(s))}`):''))}
+ ${live||fo.length?panel('Khane ka bill (Amulya)'.replace('Amulya',esc(S.name)),(f?row(`<span class="g">${f.lines.length?text(f):'Hold par: '+(f.hold||[]).length+' item'}</span><b>${rs(f.lines.length?total(f):held(f))}</b>`)+`<div class="btns">${f.lines.length?S.pays.map(p=>b('Bill banayein, '+p,'fbill|'+s.id+'|'+p,1)).join('')+b('Bill banayein, baaki','fbill|'+s.id+'|Pending'):''}</div>`:live?tip('Abhi koi khula order nahi.'):'')+fo.map(o=>row(`<span class="g">#${o.no} · ${esc(o.pay)}</span><b>${rs(total(o))}</b>${b('Print','print|'+o.id)}`)).join('')+(live?`<div class="btns">${b('Khana order karein','open|Room|'+s.room)}</div>`:'')):''}</div></div>`+
+ (live?`<div class="btns">${big('Check-out karein','checkout|'+s.id,'dk')}${b('Booking cancel','hcancel|'+s.id)}</div>`:'');
+},
+More(){return `<div class="more">${['Bills','Report','Analytics','Inventory','Admin'].map(k=>`<button data-a="tab|${k}">${ic(k)}${NAME[k]}</button>`).join('')}</div>`}
+};
+const oldRow=s=>row(`<span class="g"><b>${esc(s.name)}</b> · Room ${esc(s.room)}<br><span class="mut">${invNo(s)} · ${dt(s.inT)} · ${s.kind}</span></span><b>${rs(stotal(s))}</b>${s.status=='cancel'?'<span class="pill p4">Cancelled</span>':due(s)>0?'<span class="pill p1">Baaki '+rs(due(s))+'</span>':''}${b('Kholein','stay|'+s.id)}`);
+function hotelClick(a,x,y){
+ const s=S.stays.find(s=>s.id==x),stop=()=>{save();draw();return true};
+ if(a=='seg'){sg=x;tab='Tables';draw();return true}
+ if(a=='entry'){if(stayIn(x)){toast('Ye room bhara hua hai.');return true}bk=newBk(x);tab='Entry';scrollTo(0,0);draw();return true}
+ if(a=='stay'){stayId=x;tab='Stay';scrollTo(0,0);draw();return true}
+ if(a=='rst'){setSt(x,y||'');return stop()}
+ if(a=='bkind'){bk.kind=x;draw();return true}
+ if(a=='brate'){bk.custom=x=='1';if(!bk.custom)bk.rate=rateOf(bk.room);draw();return true}
+ if(a=='bpart'){bk.part=x=='1';draw();return true}
+ if(a=='bm'){bk.m=x;draw();return true}
+ if(a=='hedit'){bk={...newBk(s.room),...JSON.parse(JSON.stringify(s)),eid:s.id};delete bk.pays;tab='Entry';scrollTo(0,0);draw();return true}
+ if(a=='checkin'){const no=m=>(toast(m),true);
+  if(!bk.kind)return no('Hourly ya Day-Night chunein.');if(!bk.name.trim())return no('Mehmaan ka naam likhein.');if(String(bk.phone).replace(/\D/g,'').length<10)return no('Phone number poora likhein.');
+  if(bk.kind=='Hourly'&&!(+bk.hours>0))return no('Kitne ghante, ye likhein.');if(bk.kind=='Day-Night'&&!(+bk.nights>0))return no('Kitni raat, ye likhein.');if(!(+bk.rate>0))return no('Kiraya likhein.');
+  const cg=bk.cgst.trim().toUpperCase();if(cg&&!/^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/.test(cg))return no('Mehmaan ka GST number sahi nahi lag raha.');
+  const f={room:bk.room,kind:bk.kind,name:bk.name.trim(),phone:String(bk.phone).trim(),idType:bk.idType,id4:String(bk.id4).trim().slice(-4),others:bk.others,via:bk.via,company:bk.company.trim(),cgst:cg,caddr:bk.caddr,inT:+bk.inT,nights:Math.round(+bk.nights)||1,hours:+bk.hours||0,rate:+bk.rate,custom:bk.custom,gst:gstOf(bk.rate)};
+  if(bk.eid){const o=S.stays.find(s=>s.id==bk.eid);(o.edits=o.edits||[]).push({t:Date.now(),was:stotal(o)});Object.assign(o,f);stayId=o.id;bk=null;tab='Stay';toast('Booking badal gayi.',1);return stop()}
+  const amt=bk.part?+bk.amt||0:stotal(f);if(amt>stotal(f))return no('Payment kul rakam se zyada hai.');if(amt>0&&!bk.m)return no('Payment kaise mila, ye chunein.');
+  if(stayIn(bk.room))return no('Ye room abhi bhar gaya hai.');
+  const n={id:uid(),t:Date.now(),status:'in',inv:0,pays:amt>0?[{t:Date.now(),amt,m:bk.m}]:[],...f},was=bk;S.stays.push(n);setSt(n.room,'');bk=null;stayId=n.id;tab='Stay';scrollTo(0,0);draw();
+  save().then(ok=>{if(ok)toast('Entry ho gayi. Bill '+invNo(S.stays.find(s=>s.id==n.id)||n)+'.',1);else{bk=was;tab='Entry';draw()}});return true}
+ if(a=='hprint'){printHotel(s);return true}
+ if(a=='hpdf'){pdfHotel(s);return true}
+ if(a=='hpay'){s.pays=[...(s.pays||[]),{t:Date.now(),amt:due(s),m:y}];toast('Payment likh liya.',1);return stop()}
+ if(a=='fbill'){const o=food(s);if(!o||!o.lines.length)return true;if((o.hold||[]).length){toast('Hold par rakhe item hain. Pehle order kholkar KOT bhejein ya hatayein.');return true}o.pay=y;o.status='settled';o.end=Date.now();o.stay=s.id;const id=o.id;draw();save().then(ok=>{const z=S.orders.find(z=>z.id==id);if(ok&&z)slip(z)});return true}
+ if(a=='checkout'){if(food(s)){toast('Pehle khane ka bill banayein.');return true}if(due(s)>0){toast('Room ka '+rs(due(s))+' baaki hai. Pehle payment lein.');return true}s.status='out';s.end=Date.now();setSt(s.room,'clean');toast('Check-out ho gaya. Room '+s.room+' safai mein hai.',1);return stop()}
+ if(a=='hcancel'){if(food(s)){toast('Pehle khane ka bill banayein.');return true}s.status='cancel';s.end=Date.now();tab='Rooms';return stop()}
+ if(a=='upnow'){api('update',{}).catch(()=>{});toast('App band hokar naya version laga raha hai…',1);return true}
+}
 
 function grid(){
  const cart=cartNow(),q=find.trim().toLowerCase();
  return S.items.filter(i=>q?i.name.toLowerCase().includes(q):cat=='*'||(cat=='★'?i.fav:i.cat==cat)).map(i=>`<div class="c ${i.on?'':'off'} ${cart[i.id]?'has':''}"><button class="ph" ${i.on?`data-a="add|${i.id}"`:'disabled'} aria-label="${esc(i.name)} jodein" ${/^data:image\/jpeg;base64,[\w+/=]+$/.test(i.img||'')?`style="background-image:url(${i.img})"`:''}>${i.img?'':esc(i.name.trim().charAt(0).toUpperCase())}<em>${rs(i.price)}</em></button><span class="nm">${esc(i.name)}</span><span class="ct">${i.on?(cart[i.id]?b('−','sub|'+i.id)+`<b>${cart[i.id]}</b>`:'')+b('+','add|'+i.id):''}${cart[i.id]?'':b(i.on?'On':'Off','tog|'+i.id,i.on)}</span></div>`).join('')||row('Koi item nahi mila.')}
-const V={
+const V={...HV,
 Tables(){
- const tile=(type,p)=>{const o=S.orders.find(o=>isOpen(o)&&o.type==type&&o.place==p);return `<button class="t ${o?(o.billed?'bill':o.lines.length?'run':'hold'):''}" data-a="${esc('open|'+type+'|'+p)}"><b>${esc(p)}</b><small>${o?(o.lines.length?rs(total(o)):'Hold '+rs(held(o)))+'<br>'+mins(o.t)+' min':'Khaali'}</small></button>`};
- const others=S.orders.filter(o=>isOpen(o)&&!tableLike(o.type));
- return '<h2>Parcel aur delivery</h2>'+row(S.types.filter(t=>!tableLike(t.name)).map(t=>b('+ '+t.name,'new|'+t.name)).join(''))+
- others.map(o=>row(`<span class="g"><b>#${o.no} ${esc(o.type)}</b>${o.cust?' · '+esc(o.cust):''}<br>${o.lines.length?rs(total(o)):'Hold '+rs(held(o))} · ${mins(o.t)} min</span>${b('Kholein','openid|'+o.id,true)}`)).join('')+
- `<h2>Tables</h2><div class="floor">${S.tables.map(p=>tile('Table',p)).join('')}</div><h2>Rooms</h2><div class="floor">${S.rooms.map(p=>tile('Room',p)).join('')}</div>`+
- (boss()?row('<span class="g"><input id="ntab" placeholder="Naya table, jaise 21 ya G1" aria-label="Naya table"></span>'+b('+ Table jodein','addtable')):'')+row('Peela: order chal raha hai. Dashed: hold par hai, kitchen ko nahi gaya. Laal: bill ban gaya, payment baaki.');
+ const at=(type,p)=>S.orders.find(o=>isOpen(o)&&o.type==type&&o.place==p);
+ const tile=(type,p,sub)=>{const o=at(type,p);return `<button class="t ${o?(o.billed?'bill':o.lines.length?'run':'hold'):''}" data-a="${esc('open|'+type+'|'+p)}"><b>${esc(p)}</b><small>${o?(o.lines.length?rs(total(o)):'Hold '+rs(held(o)))+'<br>'+mins(o.t)+' min':sub||'Khaali'}</small></button>`};
+ const others=S.orders.filter(o=>isOpen(o)&&!tableLike(o.type)),rm=S.rooms.filter(p=>stayIn(p)||at('Room',p));
+ const n=t=>{const c=t=='Parcel'?others.length:S.orders.filter(o=>isOpen(o)&&o.type==t).length;return c?' · '+c:''};
+ const bar=seg([['Table','Tables'],['Room','Room Service'],['Parcel','Parcel']].map(([k,l])=>b(l+n(k),'seg|'+(k=='Table'?'Tables':k),sg==(k=='Table'?'Tables':k))));
+ if(sg=='Room')return bar+(rm.length?tip('Sirf bhare hue room. Room chunkar khana order karein.')+`<div class="floor">${rm.map(p=>tile('Room',p,boss()&&stayIn(p)?esc(stayIn(p).name):'Order lein')).join('')}</div>`:panel('Koi room bhara nahi hai',tip('Mehmaan ki entry hote hi uska room yahan dikhega.')+(boss()?b('Bookings kholein','tab|Rooms',1):'')));
+ if(sg=='Parcel')return bar+`<div class="btns">${S.types.filter(t=>!tableLike(t.name)).map(t=>b('+ '+t.name,'new|'+t.name)).join('')}</div>`+(others.map(o=>row(`<span class="g"><b>#${o.no} ${esc(o.type)}</b>${o.cust?' · '+esc(o.cust):''}<br><span class="mut">${o.lines.length?rs(total(o)):'Hold '+rs(held(o))} · ${mins(o.t)} min</span></span>${b('Kholein','openid|'+o.id,true)}`)).join('')||tip('Abhi koi parcel order nahi chal raha.'));
+ return bar+`<div class="floor">${S.tables.map(p=>tile('Table',p)).join('')}</div>`+tip('Hara: order chal raha hai. Peela: hold par, kitchen ko nahi gaya. Laal: bill ban gaya, payment baaki.')+
+ (boss()?row('<span class="g"><input id="ntab" placeholder="Naya table, jaise 21 ya G1" aria-label="Naya table"></span>'+b('+ Table jodein','addtable')):'');
 },
 Order(){
  if(!cur)return row('Pehle table chunein.')+b('Tables kholein','tab|Tables',true);
  const o=ticket(),cart=cartNow(),name=o?where(o):esc(cur.type+' '+(cur.place||''));
  const run=S.orders.filter(x=>isOpen(x)&&x!==o);
- const menu=(run.length&&!cur.edit?row('Chal rahe orders'+run.map(x=>b(x.type+(x.place?' '+x.place:' #'+x.no)+' · '+rs(x.lines.length?total(x):held(x)),'openid|'+x.id)).join(''),'cats'):'')+row([['*','Sab'],['★','★ Favourite'],...S.cats.map(c=>[c,c])].map(([k,n])=>b(n,'cat|'+k,k==cat)).join(''),'cats')+`<input id="q" value="${esc(find)}" placeholder="Poore menu mein item dhundein" aria-label="Item dhundein"><div class="menu" id="grid">${grid()}</div>`;
+ const menu=(run.length&&!cur.edit?'<div class="cats">'+run.map(x=>b(x.type+(x.place?' '+x.place:' #'+x.no)+' · '+rs(x.lines.length?total(x):held(x)),'openid|'+x.id)).join('')+'</div>':'')+'<div class="cats">'+[['*','Sab'],['★','★ Favourite'],...S.cats.map(c=>[c,c])].map(([k,n])=>b(n,'cat|'+k,k==cat)).join('')+'</div>'+`<input id="q" value="${esc(find)}" placeholder="Poore menu mein item dhundein" aria-label="Item dhundein"><div class="menu" id="grid">${grid()}</div>`;
  const L=lines();
  let side=`<h2>${name}${o?' · #'+o.no:''}</h2>`;
  const n=L.reduce((s,l)=>s+l.q,0);
  if(cur.edit&&!o)return row('Ye bill nahi mila.');
  if(cur.edit)side=`<h2>Bill #${o.no} badal rahe hain · ${name}</h2>`;
  if(L.length)side+=L.map(l=>row(`<span class="g">${l.q} × ${esc(l.name)}${cur.edit?'':`<input data-c="note|${l.id}" value="${esc(notes[ckey()+l.id]||'')}" placeholder="Note: kam teekha" aria-label="Note">`}</span><b>${rs(l.q*l.price)}</b>${b('−','sub|'+l.id)}`)).join('')+
-  (cur.edit?row(b('Ye item bill mein jodein','send',true)):row(b('KOT bhejein','send',true).replace('<button','<button style="flex:1"')+b('Hold par rakhein','hold')));
+  (cur.edit?row(b('Ye item bill mein jodein','send',true)):row(b('KOT & Hold','send',true).replace('<button','<button style="flex:1"')+b('Bina KOT hold','hold')));
  const mine=boss();
  if(o&&o.lines.length){
   side+=(cur.edit?'':'<h2>Kitchen ko bheja gaya</h2>')+o.lines.map((l,i)=>row(`<span class="g">${l.q} × ${esc(l.name)}</span><b>${rs(l.q*l.price)}</b>${mine?b('1 hatayein','void|'+i):''}`)).join('')+
@@ -171,7 +318,7 @@ Order(){
  if(cur.edit)return `<div class="cols"><div>${menu}</div><div id="side">${side}${row(b('Badlav poora hua','editdone',true)+b('Bill print','print|'+o.id))}${row('Payment'+[...S.pays,'Pending'].map(p=>b(p,'paid|'+o.id+'|'+p,o.pay==p)).join(''))}</div></div>`;
  if((o&&o.lines.length)||(mine&&L.length))side+=row(b('Bill print karein','print',true)+(mine?[...S.pays.map(p=>b(p+' mila','settle|'+p)),b('Payment pending','settle|Pending')].join(''):''))+(mine&&L.length?row('Bill ya payment dabane par naye items ka KOT apne aap kitchen ko chala jayega.'):'')+(mine?'':row('Payment aur bill mein badlav counter par hoga.'));
  if(o){side+=row(b(move?'Naya table ya room neeche chunein':'Table badlein','move')+(mine?b('Order cancel','cancel|'+o.id):''));
-  if(move)side+=row([...S.tables.map(p=>['Table',p]),...S.rooms.map(p=>['Room',p])].filter(([t,p])=>!S.orders.some(x=>isOpen(x)&&x.type==t&&x.place==p)).map(([t,p])=>b(t+' '+p,'moveto|'+t+'|'+p)).join(''));
+  if(move)side+=row([...S.tables.map(p=>['Table',p]),...S.rooms.filter(stayIn).map(p=>['Room',p])].filter(([t,p])=>!S.orders.some(x=>isOpen(x)&&x.type==t&&x.place==p)).map(([t,p])=>b(t+' '+p,'moveto|'+t+'|'+p)).join(''));
  }else if(!L.length)side+=row('Menu se item chunein.');
  return `<div class="cols"><div>${menu}</div><div id="side">${side}</div></div>`+(n?`<button class="jump on" data-a="jump">${n} item · ${rs(L.reduce((s,l)=>s+l.q*l.price,0))} · Order dekhein ↓</button>`:'');
 },
@@ -183,7 +330,7 @@ Bills(){
  const one=o=>row(`<span class="g"><b>#${o.no} · ${where(o)}</b> ${new Date(o.t).toLocaleString('en-IN')}<br>${text(o)}<br><b>${rs(total(o))}</b> · ${o.status=='cancel'?'Cancelled':esc(o.pay)}${o.cust?' · '+esc(o.cust):''}${o.edits?'<br>Bill '+o.edits.length+' baar badla. Pehle '+rs(o.edits[0].was)+' tha.':''}</span>${o.status=='cancel'?'':(o.pay=='Pending'?S.pays.map(p=>b(p+' mila','paid|'+o.id+'|'+p)).join(''):'')+b('Edit','edit|'+o.id)+b('Print','print|'+o.id)+b('Cancel','cancel|'+o.id)}`);
  const all=S.orders.filter(o=>!isOpen(o)).reverse(),p=all.filter(o=>o.pay=='Pending'&&o.status!='cancel');
  const ok=o=>span=='Sab'||(span=='Aaj'?new Date(o.end||o.t).toDateString()==new Date().toDateString():Date.now()-(o.end||o.t)<36e5);
- return '<h2>Pending payment: '+rs(p.reduce((s,o)=>s+total(o),0))+'</h2>'+p.map(one).join('')+'<h2>Band ho chuke bills</h2>'+row(['60 min','Aaj','Sab'].map(x=>b(x=='60 min'?'Pichhle 60 minute':x,'span|'+x,x==span)).join(''))+(all.filter(o=>!p.includes(o)&&ok(o)).slice(0,150).map(one).join('')||row('Is samay mein koi bill nahi.'));
+ return '<h2>Pending payment: '+rs(p.reduce((s,o)=>s+total(o),0))+'</h2>'+p.map(one).join('')+S.stays.filter(s=>s.status!='cancel'&&due(s)>0).map(oldRow).join('')+'<h2>Band ho chuke bills</h2>'+seg(['60 min','Aaj','Sab'].map(x=>b(x=='60 min'?'Pichhle 60 minute':x,'span|'+x,x==span)))+(all.filter(o=>!p.includes(o)&&ok(o)).slice(0,150).map(one).join('')||row('Is samay mein koi bill nahi.'));
 },
 Admin(){
  if(code)return `<form data-g="code"><h2>Ye recovery code likh lein</h2><p style="font:700 2.2rem 'Space Grotesk',sans-serif;letter-spacing:.08em">${esc(code)}</p><p>Password bhoolne par computer par isi code se Admin khulega. Ye dobara nahi dikhega.</p><button class="on">Likh liya</button></form>`;
@@ -197,11 +344,17 @@ Admin(){
  P['Order types']=row('Naam ke saamne commission % likhein')+S.types.map((t,i)=>row(`<span class="g">${esc(t.name)}</span>${inp(t.com,'com|'+i,'number','Commission %')}`)).join('')+row(`<span class="g"><input id="nt" placeholder="Naya order type"></span>${b('Jodo','newtype')}`);
  P['Tables aur rooms']=row('Numbers comma se alag likhein')+row('Tables'+inp(S.tables.join(', '),'list|tables'))+row('Rooms'+inp(S.rooms.join(', '),'list|rooms'));
  P['Restaurant aur backup']=row('Bill par naam'+inp(S.name||'Amulya','name'))+row('Address'+inp(S.address||'','conf|address'))+row('GSTIN (agar hai)'+inp(S.gstin||'','conf|gstin'))+row('GST %'+inp(S.gst||0,'conf|gst','number','GST'))+row(b('Backup download karein','backup')+'<label>Backup wapas laayein <input type="file" accept=".json" data-c="restore"></label>');
+ const hf=(l,k,ph='')=>`<label>${l}<input data-c="hotel|${k}" value="${esc(S.hotel[k]||'')}" placeholder="${ph}"></label>`,bi=(k,l)=>`${pic(k)?`<img class="br" src="${pic(k)}" alt="${l}">`:''}<label class="f">${l} lagayein<input type="file" accept="image/*" data-c="brand|${k}"></label>${pic(k)?b('Hatao','delbrand|'+k):''}`;
+ P['Hotel']=panel('Setup file',tip('Chat se mili setup file yahan lagayein. Neeche ki saari jaankari, sign aur stamp apne aap bhar jayenge.')+'<label class="f">Setup file chunein<input type="file" accept=".json" data-c="setup"></label>')+
+  panel('Hotel ke bill par',`<div class="fm">${hf('Hotel ka naam','name')}${hf('Pata','address')}${hf('Phone','phone')}${hf('Email','email')}${hf('GST number','gstin')}<label>Agla bill number<input type="number" min="1" step="1" style="width:100%" data-c="conf|nextInv" value="${esc(S.nextInv||1)}"></label></div>${tip('Purane software ka aakhri bill number dekhkar usse agla number daalein. Ek baar ginti chal padi to wo apne aap badhti hai.')}`)+
+  panel('Sign aur stamp',`<div class="btns" style="align-items:center">${bi('sign','Sign')}</div><div class="btns" style="align-items:center">${bi('stamp','Stamp')}</div>${tip('Ye sirf isi computer mein rehte hain.')}`)+
+  panel('Room ka kiraya, ek raat ka, GST alag',`<div class="fm">${S.rooms.map(x=>`<label>Room ${esc(x)}<input type="number" min="0" style="width:100%" data-c="rate|${esc(x)}" value="${rateOf(x)}"></label>`).join('')}</div>`)+
+  panel('Booking kahan se aati hai',`<div class="fm"><label class="w">Comma se alag likhein<input data-c="list|via" value="${esc(S.via.join(', '))}"></label></div>`);
  P['Password']=row(set.lock?'Admin par password laga hua hai. Admin kholne par har baar password lagega. Baaki app bina password ke chalta hai.':'Abhi Admin bina password ke khulta hai. Chahein to yahan password laga dein. Baaki app waise hi khulega.')+`<form data-g="setpass"><input id="p1" type="password" autocomplete="new-password" placeholder="Naya password, kam se kam 4 akshar" aria-label="Naya password"><input id="p2" type="password" autocomplete="new-password" placeholder="Wahi password dobara" aria-label="Password dobara"><button class="on">${set.lock?'Password badlein':'Password lagayein'}</button></form>`+(set.lock?row(b('Password hatayein','nopass')):'');
  const wait=row('Ruk jaiye…'),far=row('Ye setting sirf computer wale Amulya OS mein khulti hai.');
  P['Phone jodein']=!pc?wait:pc.remote?far:(pc.links.length?row('1. Phone ko usi Wi-Fi se jodein jisse ye computer juda hai.<br>2. Phone ke camera se neeche wala QR scan karein aur link kholein.<br>3. Browser ke menu mein "Add to Home screen" dabayein. Phone par Amulya OS ka icon ban jayega.')+row('Ye phone kiska hai?'+b('Staff / waiter','qr|staff',qrFor=='staff')+b('Malik / counter','qr|owner',qrFor=='owner'))+row(qrFor=='staff'?'<b>Staff QR:</b> order lena, KOT, kitchen, bill print aur item on/off. Item kam karna, discount, payment, cancel, purane bill aur report nahi khulte.':'<b>Malik QR:</b> sab kuch khulta hai. Ise staff ko na dikhayein.')+pc.links.map((l,i)=>(i?row('Upar wala na chale to ye scan karein:'):'')+`<p><img class="qr" src="${l[qrFor]}" alt="Phone jodne ka QR"><br>${esc(l.t)}</p>`).join('')+row('Phone tabhi chalega jab is computer par Amulya OS khula ho. Sab devices ka data ek hi rehta hai. ')+row(b('Sab phone hatayein, naya QR banayein','newkey')):row('Computer kisi Wi-Fi ya network se juda nahi hai. Pehle Wi-Fi jodein.')+b('Dobara dekhein','pc'));
- P['Printer']=!pc?wait:pc.remote?far:row(`<span class="g">Bill aur KOT ka printer</span><select data-c="pset|printer" aria-label="Printer"><option value="">Har baar poochein</option>${pc.printers.map(p=>`<option value="${esc(p.name)}" ${p.name==set.printer?'selected':''}>${esc(p.label)}</option>`).join('')}</select>`)+row(`<span class="g">Kagaz ki chaudai</span><select data-c="pset|paper" aria-label="Kagaz">${[80,58].map(n=>`<option ${n==set.paper?'selected':''} value="${n}">${n} mm</option>`).join('')}</select>`)+row(`<span class="g">KOT bhejte hi apne aap print ho</span>${b(set.autoKot?'On':'Off','autokot',set.autoKot)}`)+row(b('Test print','testprint',true))+row('Phone se dabaya gaya print bhi isi computer ke printer par nikalta hai.');
- return row(Object.keys(P).map(k=>b(k,'sec|'+k,k==sec)).join(''))+`<h2>${sec}</h2>`+P[sec];
+ P['Printer']=!pc?wait:pc.remote?far:row(`<span class="g">Bill aur KOT ka printer</span><select data-c="pset|printer" aria-label="Printer"><option value="">Har baar poochein</option>${pc.printers.map(p=>`<option value="${esc(p.name)}" ${p.name==set.printer?'selected':''}>${esc(p.label)}</option>`).join('')}</select>`)+row(`<span class="g">Hotel ke A4 bill ka printer</span><select data-c="pset|printerA4" aria-label="A4 printer"><option value="">Har baar poochein</option>${pc.printers.map(p=>`<option value="${esc(p.name)}" ${p.name==set.printerA4?'selected':''}>${esc(p.label)}</option>`).join('')}</select>`)+row(`<span class="g">Kagaz ki chaudai</span><select data-c="pset|paper" aria-label="Kagaz">${[80,58].map(n=>`<option ${n==set.paper?'selected':''} value="${n}">${n} mm</option>`).join('')}</select>`)+row(`<span class="g">KOT bhejte hi apne aap print ho</span>${b(set.autoKot?'On':'Off','autokot',set.autoKot)}`)+row(b('Test print','testprint',true))+row('Phone se dabaya gaya print bhi isi computer ke printer par nikalta hai.');
+ return `<div class="cats" style="flex-wrap:wrap">${Object.keys(P).map(k=>b(k,'sec|'+k,k==sec)).join('')}</div><h2>${sec}</h2>`+(P[sec]||'')+tip('Amulya OS '+(set.ver||''));
 },
 Inventory(){
  return row('Har samaan: naam, stock, kam se kam stock, kharid rate, is kram mein. Stock haath se badlein.')+
@@ -209,7 +362,8 @@ Inventory(){
 },
 Report(){
  const o=live(),sum=f=>o.filter(f).reduce((s,x)=>s+total(x),0);
- return ranges()+table([['Total sale',sum(()=>true)],...[...new Set([...S.pays,...o.map(x=>x.pay)])].filter(p=>p&&p!='Pending').map(p=>[p,sum(x=>x.pay==p)]),['Pending',sum(x=>x.pay=='Pending')]])+row(`<span class="g">Orders</span><b>${o.length}</b>`)+'<h2>Order type ke hisaab se</h2>'+table(group(o,x=>x.type,total));
+ const hp=hotelPays(),hs=S.stays.filter(s=>s.status!='cancel'&&inRange(s.t));
+ return ranges()+`<div class="stats">${stat('Kul aamdani',rs(sum(()=>true)+hp.reduce((s,p)=>s+p.amt,0)),'Restaurant aur hotel','','hero')}${stat('Restaurant',rs(sum(()=>true)),o.length+' bill')}${stat('Hotel',rs(hp.reduce((s,p)=>s+p.amt,0)),hs.length+' booking')}</div>`+panel('Hotel',table(group(hp,p=>p.m,p=>p.amt))+row(`<span class="g">Hotel ka GST</span><b>${rs(hs.reduce((a,s)=>a+2*tax(s),0))}</b>`)+table(group(hs,s=>s.via,()=>1),v=>v+' booking'))+'<h2>Restaurant</h2>'+table([['Total sale',sum(()=>true)],...[...new Set([...S.pays,...o.map(x=>x.pay)])].filter(p=>p&&p!='Pending').map(p=>[p,sum(x=>x.pay==p)]),['Pending',sum(x=>x.pay=='Pending')]])+row(`<span class="g">Orders</span><b>${o.length}</b>`)+'<h2>Order type ke hisaab se</h2>'+table(group(o,x=>x.type,total));
 },
 Analytics(){
  const o=live(),L=o.flatMap(x=>x.lines),sale=o.reduce((s,x)=>s+total(x),0);
@@ -225,7 +379,7 @@ Analytics(){
 }};
 const mark=o=>{const e=o.edits||(o.edits=[]);if(!e.length||Date.now()-e[e.length-1].t>6e5)e.push({t:Date.now(),was:total(o)})};
 const live=()=>S.orders.filter(o=>o.status=='settled'&&inRange(o.t));
-const ranges=()=>row(['Aaj','7 din','Sab'].map(r=>b(r,'range|'+r,r==range)).join(''));
+const ranges=()=>seg(['Aaj','7 din','30 din','Sab'].map(r=>b(r,'range|'+r,r==range)));
 const lines=()=>!cur?[]:Object.entries(cartNow()).map(([id,q])=>{const i=S.items.find(i=>i.id==id);return i&&i.on&&q>0?{id:i.id,name:i.name,cat:i.cat,price:+i.price,cost:+i.cost,q,note:notes[ckey()+i.id]||''}:null}).filter(Boolean);
 function slip(o,k){
  const K=k!=null,L=K?o.kots[k].lines:o.lines,tax=total(o)-Math.round(net(o));
@@ -252,21 +406,25 @@ document.addEventListener('submit',async e=>{e.preventDefault();const g=e.target
 // Admin locks itself again as soon as it is left, once its changes are saved
 function shutAdmin(){if(!T)return;const t=T;save().finally(()=>{if(tab!='Admin'&&T==t){api('lock',{}).catch(()=>{});T=''}})}
 function draw(){
- const nx=$('nav').scrollLeft;$('nav').innerHTML=Object.keys(V).filter(t=>boss()||STAFF.includes(t)).map(t=>b(t=='Admin'?'⚙ Admin':t,'tab|'+t,t==tab)).join('');$('nav').scrollLeft=nx;
+ const act={Order:'Tables',Entry:'Rooms',Stay:'Rooms'}[tab]||tab,sub=['Bills','Report','Analytics','Inventory','Admin'];
+ $('nav').innerHTML='<div class="logo">Amulya<i> OS</i></div>'+(boss()?['Home','Tables','Rooms','Kitchen',...sub,'More']:['Tables','Kitchen']).map(k=>`<button data-a="tab|${k}" class="${k==act||(k=='More'&&sub.includes(act))?'on':''} ${k=='More'?'m':sub.includes(k)?'d':''}">${ic(k)}<span>${NAME[k]}</span></button>`).join('');
+ $('ttl').textContent=tab=='Home'?({0:'Namaste',1:'Good afternoon',2:'Good evening'}[new Date().getHours()<12?0:new Date().getHours()<17?1:2]):NAME[tab];
  const keep=[...document.querySelectorAll('#side,.cats,#nav')].map(e=>[e.id?'#'+e.id:'.cats',e.id?0:[...document.querySelectorAll('.cats')].indexOf(e),e.scrollTop,e.scrollLeft]);
  $('v').innerHTML=ready?(S.items.length?'':row(b('Shuru ka menu banayein (80 items)','seed',true)))+V[tab]():'<p>Data load ho raha hai…</p>';
  keep.forEach(([q,n,t,l])=>{const e=document.querySelectorAll(q)[n];if(e){e.scrollTop=t;e.scrollLeft=l}});
 }
 document.addEventListener('click',e=>{
  const el=e.target.closest('[data-a]');if(!el||!ready)return;
- if(/^(cancel|delcat|delitem|delstock|delpay)\||^(newkey|nopass)$/.test(el.dataset.a)&&armed!=el.dataset.a){armed=el.dataset.a;el.textContent='Pakka? Dobara dabayein';return}
+ if(/^(cancel|delcat|delitem|delstock|delpay|hcancel|checkout|delbrand)\||^(newkey|nopass)$/.test(el.dataset.a)&&armed!=el.dataset.a){armed=el.dataset.a;el.textContent='Pakka? Dobara dabayein';return}
  armed='';if(el.dataset.a=='jump')return $('side').scrollIntoView();
  const [a,x,y]=el.dataset.a.split('|');
+ if(hotelClick(a,x,y))return;
+ if(a=='delbrand')S.brand=S.brand.filter(b=>b.id!=x);
  const item=()=>S.items.find(i=>i.id==x),ord=()=>S.orders.find(o=>o.id==x);
- if(a=='tab'){tab=x;move=false;if(x!='Admin'){code='';shutAdmin()}}
+ if(a=='tab'){tab=x;scrollTo(0,0);if(x!='Entry')bk=null;move=false;if(x!='Admin'){code='';shutAdmin()}}
  if(a=='nopass'){api('setpass',{pw:''}).then(q=>{if(!q.ok)throw 0;T='';set.lock=false;toast('Password hat gaya.',1);draw()}).catch(()=>toast('Password nahi hata.'));return}
  const go=c=>{cur=c;tab='Order';move=false;find='';cat='*';scrollTo(0,0);const o=ticket();if(o&&o.hold&&!Object.values(cartNow()).some(q=>q))o.hold.forEach(h=>{cartNow()[h.id]=h.q;notes[ckey()+h.id]=h.note||''})};
- if(a=='open')go({type:x,place:y});
+ if(a=='open'){if(x=='Room'&&!stayIn(y)&&!S.orders.some(o=>isOpen(o)&&o.type=='Room'&&o.place==y))return toast('Ye room khaali hai. Pehle entry karein.');go({type:x,place:y})}
  if(a=='new')go({type:x,place:''});
  if(a=='openid'){const o=S.orders.find(o=>o.id==x);go(tableLike(o.type)?{type:o.type,place:o.place}:{id:o.id,type:o.type,place:o.place})}
  if(a=='edit'){const o=ord();carts[o.id]={};go({id:o.id,type:o.type,place:o.place,edit:true});scrollTo(0,0)}
@@ -285,12 +443,12 @@ document.addEventListener('click',e=>{
   undo[k]={cart:{...cartNow()},notes:sent};delete carts[k];delete o.hold;o.billed=false;
   if(!tableLike(o.type)&&!cur.edit)cur={id:o.id,type:o.type,place:''};
   return o};
- const blank=()=>({id:uid(),no:S.orders.reduce((m,o)=>Math.max(m,o.no),0)+1,t:Date.now(),type:cur.type,place:cur.place||'',pay:'',status:'open',com:+(S.types.find(z=>z.name==cur.type)||{}).com||0,gst:+S.gst||0,disc:0,svc:0,cust:'',lines:[],kots:[]});
+ const blank=()=>({id:uid(),no:S.orders.reduce((m,o)=>Math.max(m,o.no),0)+1,t:Date.now(),type:cur.type,place:cur.place||'',pay:'',status:'open',...(cur.type=='Room'&&stayIn(cur.place)?{stay:stayIn(cur.place).id}:{}),com:+(S.types.find(z=>z.name==cur.type)||{}).com||0,gst:+S.gst||0,disc:0,svc:0,cust:'',lines:[],kots:[]});
  // saves first, then prints what the PC really stored
  const thenPrint=(id,n,bill)=>save().then(async ok=>{const z=S.orders.find(z=>z.id==id);if(!ok||!z)return;if(n!=null){toast('KOT '+z.no+'-'+(n+1)+' kitchen ko gaya.',1);if(set.autoKot)await slip(z,n)}if(bill)await slip(z)});
  if(a=='settle'&&cur){const fresh=lines().length,o=commit();if(!o||!o.lines.length)return toast('Pehle item chunein.');
   o.pay=x;o.status='settled';o.end=Date.now();cur=null;tab='Tables';draw();thenPrint(o.id,fresh?o.kots.length-1:null).then(()=>toast('Bill #'+o.no+' band ho gaya.',1));return}
- if(a=='send'&&cur){if(!lines().length)return;const o=commit();draw();if(cur.edit)save();else thenPrint(o.id,o.kots.length-1);return}
+ if(a=='send'&&cur){if(!lines().length)return;const o=commit();if(cur.edit){draw();save();return}cur=null;sg=o.type=='Table'?'Tables':o.type=='Room'?'Room':'Parcel';tab='Tables';scrollTo(0,0);draw();thenPrint(o.id,o.kots.length-1);return}
  if(a=='hold'&&cur){const L=lines(),k=ckey();if(!L.length)return;let o=t;if(!o){o=blank();S.orders.push(o)}
   o.hold=L.map(l=>({id:l.id,q:l.q,note:l.note}));undo[k]={cart:{...cartNow()},notes:{}};delete carts[k];cur=null;tab='Tables';toast('Order hold par hai. Table dabakar kabhi bhi kholein.',1)}
  if(a=='cat'){cat=x;find=''}
@@ -328,8 +486,13 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{
  const el=e.target,c=el.dataset.c;if(!c)return;
+ if(c.startsWith('bk|')){if(!bk)return;const k=c.slice(3);if(k=='inT'){const t=+new Date(el.value);if(t)bk.inT=t}else bk[k]=el.value;if($('bktot'))$('bktot').innerHTML=bkTot();return}
  const [a,x,f]=c.split('|'),val=el.type=='number'?Math.max(0,+el.value||0):el.value;
  if(a=='restore'){el.files[0].text().then(t=>{const d=JSON.parse(t);if(!d.items||!d.orders)throw 0;if(!ready)throw 0;S={...S,...d};carts={};cat='*';save();draw();toast('Backup aa gaya.',1)}).catch(()=>toast('Ye sahi backup file nahi hai.'));return}
+ if(a=='hotel'){S.hotel={...S.hotel,[x]:val.trim()};save();return}
+ if(a=='rate'){S.rates={...S.rates,[x]:val};save();return}
+ if(a=='setup'){el.files[0].text().then(t=>{const d=JSON.parse(t);if(d.kind!='amulya-hotel-setup')throw 0;S.hotel={...S.hotel,...d.hotel};S.rates={...S.rates,...d.rates};['sign','stamp'].forEach(k=>{if(d[k]){S.brand=S.brand.filter(b=>b.id!=k);S.brand.push({id:k,img:d[k]})}});save().then(ok=>{if(ok)toast('Hotel ki jaankari, sign aur stamp lag gaye.',1)});draw()}).catch(()=>toast('Ye sahi setup file nahi hai.'));return}
+ if(a=='brand'){const f=el.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const k=Math.min(1,700/im.width),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);S.brand=S.brand.filter(b=>b.id!=x);S.brand.push({id:x,img:c.toDataURL('image/png')});save();draw()};im.onerror=()=>toast('Ye photo nahi khuli.');im.src=u;return}
  if(a=='pset'){api('set',{[x]:val}).catch(()=>toast('Save nahi hua.'));return}
  if(a=='name')S.name=val;
  if(a=='conf')S[x]=val;
@@ -343,8 +506,8 @@ document.addEventListener('change',e=>{
  if(a=='list')S[x]=[...new Set(val.split(/[,|]/).map(s=>s.trim()).filter(Boolean))];
  save();if(a=='s')draw();
 });
-document.addEventListener('input',e=>{if(e.target.id=='q'){find=e.target.value;$('grid').innerHTML=grid()}});
-setInterval(()=>{if(tab=='Tables'||tab=='Kitchen')redraw()},30000);
+document.addEventListener('input',e=>{const c=e.target.dataset.c;if(c&&c.startsWith('bk|')&&bk&&e.target.tagName=='INPUT'&&c!='bk|inT'){bk[c.slice(3)]=e.target.value;$('bktot').innerHTML=bkTot();return}if(e.target.id=='rq'){rq=e.target.value;const p=e.target.selectionStart;draw();const n=$('rq');n.focus();n.setSelectionRange(p,p);return}if(e.target.id=='q'){find=e.target.value;$('grid').innerHTML=grid()}});
+setInterval(()=>{if(['Home','Tables','Kitchen','Rooms'].includes(tab))redraw()},30000);
 document.addEventListener('focusout',()=>setTimeout(()=>{if(dirty)redraw()},300));
 draw();start();
 </script>
