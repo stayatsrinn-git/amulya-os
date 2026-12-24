@@ -24,6 +24,30 @@ function openStore(dir){
  if(c2&&!c2.v.stk){const have=new Set([...docs].filter(([p])=>p.startsWith('stock/')).map(([,d])=>String(d.v.name).trim().toLowerCase()));let n=0;
   for(const [grp,l] of Object.entries(require('./stock-list')))for(const [name,unit] of l){const id='k'+String(++n).padStart(3,'0');if(!have.has(name.toLowerCase())&&!docs.has('stock/'+id))docs.set('stock/'+id,{v:{id,name,grp,unit,qty:0,min:0,rate:0},r:++seq})}
   docs.set('config/main',{v:{...c2.v,stk:1},r:++seq})}
+ // first rules for stock that goes down by itself; the user edits them in Admin > Auto stock
+ const c3=docs.get('config/main');
+ if(c3&&!c3.v.rules){
+  // lists added by 1.4.x: polythene in two sizes, forks and spoons counted one by one
+  const st=n=>[...docs].find(([p,d])=>p.startsWith('stock/')&&String(d.v.name).trim().toLowerCase()==n.toLowerCase()),was=st('Silver Polythene'),blank=v=>!+v.qty&&!+v.min&&!+v.rate;
+  if(was&&blank(was[1].v)&&!st('Silver Polythene Small'))docs.set(was[0],{v:{...was[1].v,name:'Silver Polythene Small',unit:'pcs'},r:++seq});
+  for(const [id,name] of [['kpoly1','Silver Polythene Small'],['kpoly2','Silver Polythene Large'],['ksach1','Ketchup Sachet'],['ksach2','Oregano Sachet'],['ksach3','Chilli Flakes Sachet'],['kkulh1','Kulhad']])if(!st(name))docs.set('stock/'+id,{v:{id,name,grp:'Packaging & Disposals',unit:'pcs',qty:0,min:0,rate:0},r:++seq});
+  for(const n of ['Fork','Spoon','Straw Pipe','Envelope','Butter Paper']){const d=st(n);if(d&&d[1].v.unit=='packet'&&blank(d[1].v))docs.set(d[0],{v:{...d[1].v,unit:'pcs'},r:++seq})}
+  const by=n=>([...docs].find(([p,d])=>p.startsWith('stock/')&&String(d.v.name).trim().toLowerCase()==n.toLowerCase())||[,{v:{}}])[1].v.id;
+  const cold='cold drink, coke, coca cola, pepsi, sprite, thums up, limca, fanta, mountain dew, maaza',not=', -noodle, -chowmein, -rice, -pizza, -burger, -sandwich, -pasta, -soup, -roll, -maggi, -maggie',nr='noodle, chowmein, rice, -roll, -maggi, -maggie',only=', -burger, -pizza, -sandwich, -roll',fry='french fry, french fries, peri peri'+only,mg='maggi, maggie',
+   gr='chilli potato, paneer manchurian, veg manchurian, paneer chilli, chicken chilli, pepper corn, corn chilli, crispy corn, mushroom chilli, chilli baby corn, garlic chicken'+not,sh='shake, milkshake, cold coffee',P='parcel';
+  const rules=[['order','','',P,'Carry Bag'],['word','water','','','Water'],['word',cold,'','','Cold Drinks'],
+   ['word',nr,'Half',P,'Silver Polythene Small'],['word',nr,'Full',P,'Silver Polythene Large'],['word','noodle, chowmein, -roll, -maggi, -maggie','',P,'Fork'],['word','rice, -roll','',P,'Spoon'],
+   ['word',gr,'Half',P,'Milky Container 350'],['word',gr,'Full',P,'Milky Container 500'],['word',gr,'',P,'Fork'],
+   ['word','burger','','','Burger Base'],['word','burger','',P,'Burger Box'],['word','burger','',P,'Ketchup Sachet'],
+   ['word','sandwich','',P,'Sandwich Box'],['word','sandwich','',P,'Ketchup Sachet'],
+   ['word','pasta','',P,'Milky Container 500'],['word','pasta','',P,'Fork'],
+   ['word','pizza','','','Pizza Base'],['word','pizza','Small',P,'Pizza Box 7"'],['word','pizza','Medium',P,'Pizza Box 9"'],['word','pizza','Small',P,'Oregano Sachet'],['word','pizza','Medium',P,'Oregano Sachet',2],['word','pizza','',P,'Ketchup Sachet'],['word','pizza','',P,'Chilli Flakes Sachet'],
+   ['word',sh,'',P,'Shake Glass'],['word',sh,'',P,'Straw Pipe'],['word',fry,'',P,'Envelope'],['word',fry,'',P,'Ketchup Sachet'],
+   ['word','chicken fry, pakoda, pakora, pakoras, pakode, pakauda'+only,'',P,'Envelope'],['word','chicken fry'+only,'',P,'Lemon',0.5],
+   ['word',mg,'',P,'Milky Container 500'],['word',mg,'',P,'Fork'],['word','roll','',P,'Butter Paper'],['word','roll','',P,'Ketchup Sachet'],
+   ['word','tea, chai, coffee, -cold, -ice, -iced, -shake, -frappe','','','Kulhad']]
+   .map(([on,k,z,w,n,q=1],i)=>({id:'r'+(i+1),on,k,z,w,s:by(n),q})).filter(r=>r.s);
+  docs.set('config/main',{v:{...c3.v,rules},r:++seq})}
  // compact on start, one line per document
  writeSafe(file,[...docs].map(([p,d])=>JSON.stringify([{p,...d}])).join('\n')+'\n');
  let day='',fd=fs.openSync(file,'a');
@@ -31,10 +55,30 @@ function openStore(dir){
   const b=path.join(dir,'backups');fs.copyFileSync(file,path.join(b,k+'.jsonl'));
   fs.readdirSync(b).filter(f=>/^\d{4}-.*\.jsonl$/.test(f)).sort().slice(0,-30).forEach(f=>fs.unlinkSync(path.join(b,f)))};
  backup();
+ // what one order takes out of stock, by the rules
+ // comma separated; every word of a part must be in the name, and a part starting with - rules the item out
+ const norm=t=>String(t).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(w=>/^chil+(i|y|ie)$/.test(w)?'chilli':w);
+ const words=(k,name)=>{const n=norm(name),has=t=>{const w=norm(t);return w.length>0&&w.every(x=>n.includes(x)||n.includes(x+'s'))},l=String(k||'').split(',').map(x=>x.trim());return l.some(x=>x[0]!='-'&&has(x))&&!l.some(x=>x[0]=='-'&&has(x.slice(1)))};
+ const uses=v=>{const u={};if(!v||v.status=='cancel'||!(v.lines||[]).length)return u;
+  const rules=(docs.get('config/main')||{v:{}}).v.rules||[],parcel=v.type!='Table'&&v.type!='Room';
+  for(const r of rules){const q=+r.q||0;if(!r.s||!(q>0)||(r.w=='parcel'&&!parcel)||(r.w=='dine'&&parcel))continue;
+   if(r.on=='order'){u[r.s]=(u[r.s]||0)+q;continue}
+   for(const l of v.lines){const [id,z='']=String(l.id).split('~');if(r.z&&r.z!=z&&!(r.z=='Full'&&!z))continue; // an item without sizes counts as Full
+    const it=(docs.get('items/'+id)||{v:{}}).v,cat=l.cat||it.cat;
+    const hit=r.on=='cat'?cat==r.k:r.on=='sec'?cat+'~'+(it.sec||'')==r.k:r.on=='item'?id==r.k:r.on=='word'?words(r.k,l.name):false;
+    if(hit)u[r.s]=(u[r.s]||0)+q*(+l.q||0)}}
+  return u};
+ // keeps in the order what was taken, so a changed or cancelled order gives back exactly that
+ const sold=(old,v)=>{const key=o=>JSON.stringify([o.type,o.status=='cancel',(o.lines||[]).map(l=>[l.id,l.q])]);
+  if(old&&key(old)==key(v))return[old.used,{}];
+  const was=old?(old.used||uses(old)):{},a=uses(v),b=uses(old),want={},d={};
+  if(v.status=='cancel'){if(old&&old.used)for(const k in was)d[k]=-was[k];return[{},d]}
+  for(const k of new Set([...Object.keys(was),...Object.keys(a)])){const n=Math.round(Math.max(0,(was[k]||0)+(a[k]||0)-(old?b[k]||0:0))*1000)/1000;if(n)want[k]=n;if(n!=(was[k]||0))d[k]=n-(was[k]||0)}
+  return[want,d]};
  return{
   docs,
   // all or nothing: a stale copy never overwrites newer data
-  commit(changes,staff,shut){
+  commit(changes,staff,shut,raw){
    const no=[],orders=()=>[...docs].filter(([p])=>p.startsWith('orders/')).map(([,d])=>d.v);
    for(const {p,v,r} of changes){
     if(!PATH_OK.test(p)||(v!=null&&typeof v!='object'))return{bad:true};
@@ -46,12 +90,16 @@ function openStore(dir){
     if(!cur&&v&&p.startsWith('stays/')&&v.status=='in'&&[...docs].some(([k,d])=>k.startsWith('stays/')&&d.v.status=='in'&&d.v.room==v.room))no.push(p);
    }
    if(no.length)return{conflict:no};
+   const take={};
    const out=changes.map(({p,v})=>{
+    if(v&&!raw&&p.startsWith('orders/')){const [used,d]=sold((docs.get(p)||{}).v,v);v={...v};if(used)v.used=used;else delete v.used;for(const k in d)take[k]=(take[k]||0)+d[k]}
     if(v&&!docs.has(p)&&p.startsWith('orders/')){const all=orders();if(all.some(o=>o.no==v.no))v={...v,no:all.reduce((m,o)=>Math.max(m,o.no||0),0)+1}}
     if(v&&!docs.has(p)&&p.startsWith('stays/')){const top=[...docs].reduce((m,[k,d])=>k.startsWith('stays/')?Math.max(m,d.v.inv||0):m,0),c=docs.get('config/main');v={...v,inv:Math.max(top+1,Math.round(+(c&&c.v.nextInv))||1)}}
     const d={p,v:v??null,r:++seq};v==null?docs.delete(p):docs.set(p,{v,r:d.r});return d});
+   const auto=Object.entries(take).filter(([k,n])=>n&&docs.has('stock/'+k)).map(([k,n])=>{const p='stock/'+k,o=docs.get(p).v,d={p,v:{...o,qty:Math.round(((+o.qty||0)-n)*1000)/1000},r:++seq};docs.set(p,{v:d.v,r:d.r});return d});
+   out.push(...auto);
    if(out.length){fs.writeSync(fd,JSON.stringify(out)+'\n');fs.fsyncSync(fd);try{backup()}catch{}}
-   return{ok:out};
+   return{ok:out,auto:auto.map(d=>d.p)};
   },
   snap(n){fs.copyFileSync(file,path.join(dir,'backups',n+'.jsonl'))},
   close(){try{fs.closeSync(fd)}catch{}}
@@ -130,7 +178,7 @@ async function start({dir,ui,port=4747,host}){
    if(shut&&['pc','set','newkey'].includes(a))return send({e:'locked'},403);
    if(a=='live'){s.writeHead(200,{'content-type':'text/event-stream','cache-control':'no-store'});s.write('data: {"hi":1}\n\n');s.staff=staff;live.add(s);q.on('close',()=>live.delete(s));return}
    if(a=='state'){const j=JSON.stringify({docs:[...store.docs].filter(([p,d])=>owner||p.startsWith('config/')||p.startsWith('stays/')||p.startsWith('rstate/')||p.startsWith('slips/')||p.startsWith('items/')||(p.startsWith('orders/')&&(d.v.status=='open'||(d.v.status!='cancel'&&(d.v.kots||[]).some(k=>!k.done))))).map(([p,d])=>({p,...d})).map(d=>owner?d:forStaff(d)).filter(d=>d&&d.v),set:pub(),role:owner?'owner':'staff'});s.writeHead(200,{'content-type':'application/json','cache-control':'no-store',...(local?{}:{'content-encoding':'gzip'})});return s.end(local?j:zlib.gzipSync(j))}
-   if(a=='save'&&post){const r=store.commit(await body(q),staff,shut);if(r.locked)return send(r,403);if(r.denied)return send(r,403);if(r.bad)return send(r,400);if(r.conflict)return send(r,409);cast({ch:r.ok});return send(r)}
+   if(a=='save'&&post){const r=store.commit(await body(q),staff,shut,owner&&u.searchParams.has('raw'));if(r.locked)return send(r,403);if(r.denied)return send(r,403);if(r.bad)return send(r,400);if(r.conflict)return send(r,409);cast({ch:r.ok});return send(r)}
    if(a=='print'&&post){const m=await body(q);return send(await api.print({title:String(m.title||'Bill').slice(0,60),html:String(m.html||''),a4:!!m.a4&&owner},set))}
    if(a=='pdf'&&post&&owner){const m=await body(q),b=await api.pdf(String(m.html||''));s.writeHead(200,{'content-type':'application/pdf','cache-control':'no-store'});return s.end(b)}
    if(a=='check'&&post&&owner){send({});return api.check()}

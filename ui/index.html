@@ -55,7 +55,7 @@ form[data-g]{display:grid;gap:12px;max-width:440px;margin:18px 0}form[data-g] p{
 .ct button.on{background:var(--soft);border-color:var(--soft);color:var(--brand)}#side input[type=number]{width:74px}@media(min-width:900px){#toast{bottom:26px;margin-left:108px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .note{background:#fff8dc;border-radius:16px;padding:14px;margin-top:14px}.nh{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}textarea{width:100%;font:500 1.05rem/1.45 Inter,system-ui,sans-serif;color:var(--ink);border:1px solid #eadfb4;border-radius:13px;background:#fffdf4;padding:11px 13px;resize:vertical}textarea:focus-visible{outline:3px solid #c8963e66}.note .btns button{white-space:normal}
-.sf{font-size:.76rem;font-weight:600;color:var(--mut)}.sf input,.sf select{display:block;width:92px;margin-top:3px}.sf select{width:116px}.sp input{width:150px}
+.sf{font-size:.76rem;font-weight:600;color:var(--mut)}.sf input,.sf select{display:block;width:92px;margin-top:3px}.sf select{width:116px}.sp input{width:150px}.rw{flex:1 1 170px}.rw input,.rw select{width:100%}.rcv{flex-basis:100%;display:flex;flex-wrap:wrap;gap:10px;align-items:center}.rcv input{width:110px}
 .sz{display:flex;gap:5px;align-items:center;padding:5px 9px 0}.sz button{min-height:40px;padding:3px 8px;border-radius:11px;font-size:.84rem;min-width:0;flex:none}.sz button:last-child{flex:1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 6px;align-items:center;text-align:left}.sz+.ct{padding-top:6px}.gst2{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}.step{display:flex;align-items:center;gap:12px;margin-bottom:12px}.step b{font-size:1.3rem;min-width:24px;text-align:center}.py{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:12px}.py label{font-size:.86rem;font-weight:600;color:var(--mut)}.py input{width:100%;margin-top:5px}.szb{background:var(--soft);border-radius:14px;padding:12px;margin:0 0 10px}
 #pv{position:fixed;inset:0;background:#0f1115b3;z-index:8;display:grid;place-items:center;padding:16px}.pvb{background:var(--card);border-radius:24px;padding:18px;max-width:900px;min-width:min(380px,100%);max-height:calc(100dvh - 32px);display:flex;flex-direction:column}.pvs{overflow:auto;background:#e9e9ed;border-radius:14px;padding:16px;min-height:0}.pvs iframe{border:0;background:#fff;box-shadow:0 2px 12px #0003;display:block}
 </style>
@@ -69,7 +69,7 @@ function fresh(){
  return{name:'Amulya',address:'',gstin:'',gst:0,pays:['UPI','Cash'],cats:['Chinese','Continental','Beverages'],items,
  types:[{name:'Table',com:0},{name:'Room',com:0},{name:'Takeaway',com:0},{name:'Swiggy',com:0},{name:'Zomato',com:0}],
  tables:Array.from({length:20},(_,i)=>String(i+1)),rooms:['101','102','103','104','105','106'],
- hotel:{name:'',address:'',phone:'',email:'',gstin:''},rates:{},via:['Direct (Walk-in)','Mera Hotel','OYO','Booking.com'],fullId:false,nextInv:1,stk:1,stays:[],rstate:[],brand:[],slips:[],stock:[],waste:[],orders:[],nid:1000,no:1};
+ hotel:{name:'',address:'',phone:'',email:'',gstin:''},rates:{},via:['Direct (Walk-in)','Mera Hotel','OYO','Booking.com'],fullId:false,nextInv:1,stk:1,rules:[],stays:[],rstate:[],brand:[],slips:[],stock:[],waste:[],orders:[],nid:1000,no:1};
 }
 let S={...fresh(),items:[]},last={},ready=0,pc=null,qrFor='staff',set={},armed='',dirty=false;
 let cur=null,carts={},notes={},move=false,tab='Home',cat='*',find='',span='60 min',role='owner',type='Table',place='',range='Today',sec='Menu items';
@@ -100,12 +100,12 @@ const text=o=>o.lines.map(l=>l.q+'× '+esc(l.name)).join(', ');
 const where=o=>esc(o.type+(o.place?' '+o.place:''));
 const toast=(m,good)=>{const t=$('toast');t.className=good?'good':'';t.textContent=m;t.hidden=false;clearTimeout(t.h);t.h=setTimeout(()=>t.hidden=true,3500)};
 const COLS=['items','orders','stock','waste','stays','rstate','brand','slips'];
-const CONF=['name','address','gstin','gst','pays','cats','types','tables','rooms','hotel','rates','via','nextInv','fullId','stk'];
+const CONF=['name','address','gstin','gst','pays','cats','types','tables','rooms','hotel','rates','via','nextInv','fullId','stk','rules'];
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function docs(){const m={};m['config/main']=JSON.stringify(Object.fromEntries(CONF.map(k=>[k,S[k]])));COLS.forEach(c=>S[c].forEach(x=>{if(!x.id)x.id=uid();m[c+'/'+x.id]=JSON.stringify(x)}));return m}
 // Only what changed is sent. The PC refuses a change made on an old copy, so two devices never overwrite each other.
 const K0=new URLSearchParams(location.search).get('k')||'';
-const rev={};let busy=null,later=[],undo={},gen=0;
+const rev={};let raw=false,busy=null,later=[],undo={},gen=0;
 let T='',code='';
 const api=(p,o)=>fetch('/api/'+p,{headers:{'x-key':K0,'x-tok':T},...(o!==undefined?{method:'POST',body:JSON.stringify(o)}:{})});
 function put(p,v){const [c,id]=p.split('/');
@@ -122,12 +122,12 @@ const link=on=>{document.querySelector('header').className=on?'':'cut';$('state'
 // resolves true once the PC has the data on its disk
 function save(){return busy||(busy=(async()=>{let ok=true;
  for(let d;(d=diff()).length;){
-  const un=Object.keys(undo);let q,j;gen++;
-  try{q=await api('save',d.map(({p,j})=>({p,v:j?JSON.parse(j):null,r:rev[p]||0})));j=await q.json()}
+  const un=Object.keys(undo);let q,j;const old=raw;gen++;
+  try{q=await api('save'+(old?'?raw=1':''),d.map(({p,j})=>({p,v:j?JSON.parse(j):null,r:rev[p]||0})));j=await q.json()}
   catch{link(false);await new Promise(r=>setTimeout(r,1500));continue}
-  if(q.ok){const sent=Object.fromEntries(d.map(x=>[x.p,x.j]));
+  if(q.ok){if(old)raw=false;const auto=j.ok.splice(j.ok.length-j.auto.length);later.push(...auto);const sent=Object.fromEntries(d.map(x=>[x.p,x.j]));
    j.ok.forEach(({p,v,r})=>{if(v==null){delete rev[p];delete last[p];return}rev[p]=r;last[p]=sent[p];
-    if(p.startsWith('orders/')){const o=S.orders.find(o=>o.id==v.id),w=JSON.parse(sent[p]);if(o&&w.no!=v.no){o.no=v.no;w.no=v.no;last[p]=JSON.stringify(w)}}
+    if(p.startsWith('orders/')){const o=S.orders.find(o=>o.id==v.id),w=JSON.parse(sent[p]);if(o&&(w.no!=v.no||JSON.stringify(w.used)!=JSON.stringify(v.used))){o.no=w.no=v.no;if(v.used)o.used=w.used=v.used;else{delete o.used;delete w.used}last[p]=JSON.stringify(w)}}
     if(p.startsWith('stays/')){const o=S.stays.find(o=>o.id==v.id),w=JSON.parse(sent[p]);if(o&&w.inv!=v.inv){o.inv=v.inv;w.inv=v.inv;last[p]=JSON.stringify(w)}}});un.forEach(k=>delete undo[k])}
   else{ok=false;Object.entries(undo).forEach(([k,c])=>{carts[k]=c.cart;if(c.chg)chg[k]=c.chg;Object.assign(notes,c.notes)});undo={};
    toast(q.status==403?(j.locked?'Admin is locked. Enter the password and try again.':'This can only be done at the counter.'):q.status==409?'Another device changed this just now. Data refreshed, please try again.':'Not saved, please try again.');await load(true)}
@@ -320,11 +320,20 @@ function noteClick(a,x){
  if(a=='ntprint'){if(!t){toast('Write a note first.');return true}
   printOut('Note',`<div style="border:2px solid #000;border-radius:12px;padding:16px 10px;margin:6px 2px;text-align:center;font:700 ${nt.big?26:17}px/1.35 'Segoe UI','Nirmala UI',Arial,sans-serif;white-space:pre-wrap">${esc(t)}</div>`)}
  draw();return true}
-let sgr='',sq='';
+let sgr='',sq='',rcv='',rul='';
+const WH={'':'everywhere',parcel:'parcel only',dine:'table and room only'};
+function ruleLine(r){const s=S.stock.find(s=>s.id==r.s),i=r.on=='item'&&S.items.find(i=>i.id==r.k),w=String(r.k||'').split(',').map(x=>x.trim()).filter(x=>x&&x[0]!='-');
+ const what=r.on=='order'?'Every order':r.on=='cat'?'All '+r.k:r.on=='sec'?r.k.replace('~',' > '):i?i.name:w.length?w.map(x=>x[0].toUpperCase()+x.slice(1)).join(', '):'(not set)';
+ return row(`<span class="g"><b>${esc(what)}${r.z?' ('+esc(r.z)+')':''}</b><br><span class="mut">${WH[r.w||'']}</span></span><b>${esc(r.q)} × ${s?esc(s.name):'Choose stock item'}</b>${b('Edit','edrule|'+r.id)}`,s&&what!='(not set)'?'':'low')}
+const opt=(v,l,on)=>`<option value="${esc(v)}" ${v==on?'selected':''}>${esc(l)}</option>`;
+function rulesPage(){const sizes=[...new Set(['Half','Full','Small','Medium','Large',...S.items.flatMap(i=>(i.sizes||[]).map(z=>z.n))])];
+ return tip('When a KOT is sent, stock goes down by these rules. If an item or bill is cancelled, the stock comes back. All rules that match are counted. In words, use a comma for more, and - before a word to leave it out, like: roll, -spring roll.')+S.rules.map(r=>{if(r.id!=rul)return ruleLine(r);const v=r.on=='word'||r.on=='order'?r.on:r.on+':'+r.k,c=k=>`data-c="ru|${r.id}|${k}"`;
+  return row(`<label class="sf rw">When this is sold<select ${c('on')}>${opt('word','Name has word',v)}${opt('order','Every order (once per order)',v)}<optgroup label="Category">${S.cats.map(x=>opt('cat:'+x,'All '+x,v)).join('')}</optgroup>${(l=>l.length?`<optgroup label="Section">${l.map(([c,x])=>opt('sec:'+c+'~'+x,c+' > '+x,v)).join('')}</optgroup>`:'')(S.cats.flatMap(c=>secsOf(c).map(x=>[c,x])))}<optgroup label="Item">${S.items.map(i=>opt('item:'+i.id,i.name,v)).join('')}</optgroup></select></label>${r.on=='word'?`<label class="sf rw">Words in the name<input ${c('k')} value="${esc(r.k)}" placeholder="e.g. burger"></label>`:''}${r.on=='order'?'':`<label class="sf">Size<select ${c('z')}>${opt('','Any',r.z)}${sizes.map(z=>opt(z,z=='Full'?'Full / one size':z,r.z)).join('')}</select></label>`}<label class="sf">Where<select ${c('w')} style="width:150px">${opt('','Everywhere',r.w)}${opt('parcel','Parcel only',r.w)}${opt('dine','Table and room',r.w)}</select></label><label class="sf">Use<input type="number" min="0" step="any" ${c('q')} value="${esc(r.q)}"></label><label class="sf rw">Stock item<select ${c('s')}>${opt('','Choose',r.s)}${S.stock.map(s=>opt(s.id,s.name+(s.unit?' ('+s.unit+')':''),r.s)).join('')}</select></label>${b('Done','edrule|',1)}${b('Remove','delrule|'+r.id)}`,r.s&&(r.on!='word'||r.k.trim())?'':'low')}).join('')+row(b('+ New rule','newrule'))}
+
 const isLow=s=>+s.min>0&&+s.qty<=+s.min,UNITS=['kg','gram','litre','ml','pcs','packet','bottle','box','roll','cylinder'];
 function stockList(){const q=sq.trim().toLowerCase();let g='';
  return (o=>S.stock.slice().sort((x,y)=>o.indexOf(x.grp||'Other items')-o.indexOf(y.grp||'Other items')))([...new Set(S.stock.map(s=>s.grp||'Other items'))]).filter(s=>q?(s.name+' '+(s.sup||'')).toLowerCase().includes(q):!sgr||(sgr=='low'?isLow(s):(s.grp||'Other items')==sgr)).map(s=>{const i=s.id,h=s.grp||'Other items',t=h!=g&&sgr!=h?`<h2>${esc(h)}</h2>`:'';g=h;const f=(l,k)=>`<label class="sf">${l}<input type="number" min="0" step="any" data-c="s|${i}|${k}" value="${+s[k]||''}" placeholder="0"></label>`;
-  return t+row(`<span class="g">${inp(s.name,'s|'+i+'|name','text','Item')}${isLow(s)?'<b>Low stock</b>':''}</span>${f('In stock','qty')}<label class="sf">Unit<select data-c="s|${i}|unit">${[...new Set([s.unit||'',...UNITS])].map(u=>`<option ${u==(s.unit||'')?'selected':''}>${u}</option>`).join('')}</select></label>${f('Minimum','min')}${f('Rate ₹','rate')}<label class="sf sp">Supplier no.<input type="text" inputmode="tel" maxlength="60" data-c="s|${i}|sup" value="${esc(s.sup||'')}" placeholder="Phone"></label>${b('1 wasted','waste|'+i)}${b('Remove','delstock|'+i)}`,isLow(s)?'low':'')}).join('')||row('No items here.')}
+  return t+row(`<span class="g">${inp(s.name,'s|'+i+'|name','text','Item')}${isLow(s)?'<b>Low stock</b>':+s.qty<0?'<b>Enter how much you have</b>':''}</span>${f('In stock','qty')}<label class="sf">Unit<select data-c="s|${i}|unit">${[...new Set([s.unit||'',...UNITS])].map(u=>`<option ${u==(s.unit||'')?'selected':''}>${u}</option>`).join('')}</select></label>${f('Minimum','min')}${f('Rate ₹','rate')}<label class="sf sp">Supplier no.<input type="text" inputmode="tel" maxlength="60" data-c="s|${i}|sup" value="${esc(s.sup||'')}" placeholder="Phone"></label>${b('+ Received','rcv|'+i,rcv==i)}${b('1 wasted','waste|'+i)}${b('Remove','delstock|'+i)}${rcv==i?`<div class="rcv"><span>How much came in?</span><input id="rq2" type="number" min="0" step="any" aria-label="Quantity received"><span>${esc(s.unit||'')}</span>${b('Add to stock','rcvok|'+i,1)}</div>`:''}`,isLow(s)?'low':'')}).join('')||row('No items here.')}
 let sect='',szo='',chg={};
 const secsOf=c=>[...new Set(S.items.filter(i=>i.cat==c&&i.sec).map(i=>i.sec))];
 const secBar=c=>{const l=secsOf(c);if(!l.includes(sect))sect='';return l.length?'<div class="cats">'+['',...l].map(x=>b(x||'All '+c,'sect|'+x,x==sect)).join('')+'</div>':''};
@@ -399,6 +408,7 @@ Admin(){
  row(`<span class="g">For all items ${sect?'in '+esc(sect):'in '+esc(ac)}</span>${b('Add Half / Full','szall|hf')}${b('Add Small / Medium / Large','szall|sml')}`)+
  S.items.filter(i=>i.cat==ac&&(!sect||i.sec==sect)).map(i=>row(`${i.img?`<img class="thumb" src="${esc(i.img)}" alt="">`:''}<label class="f">Photo<input type="file" accept="image/*" data-c="photo|${i.id}"></label>${b('★','fav|'+i.id,i.fav)}<span class="g">${inp(i.name,'i|'+i.id+'|name','text','Name')}</span>${sized(i)?'':inp(i.price,'i|'+i.id+'|price','number','Rate')+inp(i.cost,'i|'+i.id+'|cost','number','Cost')}${b('Sizes','szo|'+i.id,szo==i.id)}${b('Remove','delitem|'+i.id)}`)+
   (sized(i)||szo==i.id?`<div class="szb">${(i.sizes||[]).map((z,j)=>row(`<span class="g">${inp(z.n,`z|${i.id}|${j}.n`,'text','Size')}</span>${inp(z.p||'',`z|${i.id}|${j}.p`,'number','Rate')}${inp(z.c||'',`z|${i.id}|${j}.c`,'number','Cost')}${szo==i.id?b('Remove','szdel|'+i.id+'|'+j):''}`)).join('')}${szo==i.id?`<div class="btns">${sized(i)?'':b('Half / Full','szset|'+i.id+'|hf')+b('Small / Medium / Large','szset|'+i.id+'|sml')}${b('+ Add size','szadd|'+i.id)}</div>`+row(`<span class="g">Section in ${esc(ac)} (optional)</span>${inp(i.sec||'','isec|'+i.id,'text','e.g. Pizza')}`):''}</div>`:'')).join('')+row(b('+ New item','newitem')+`<span class="g"><input id="ns" placeholder="New section in ${esc(ac)}, e.g. Pizza" aria-label="New section"></span>${b('+ Add section','newsec')}`);
+ P['Auto stock']=rulesPage();
  P['Categories']=S.cats.map((c,i)=>row(`<span class="g">${inp(c,'catname|'+i,'text','Category')}</span>${b('Remove','delcat|'+i)}`)).join('')+row(`<span class="g"><input id="nc" placeholder="Category name"></span>${b('Add','newcat')}`);
  P['Payment']=row('These buttons appear when closing a bill. Pending is always available.')+S.pays.map((p,i)=>row(`<span class="g">${esc(p)}</span>${S.pays.length>1?b('Remove','delpay|'+i):''}`)).join('')+row(`<span class="g"><input id="np" placeholder="e.g. PhonePe, Google Pay, Card" aria-label="New payment method"></span>${b('Add','newpay')}`);
  P['Order types']=row('Enter the commission % next to each name')+S.types.map((t,i)=>row(`<span class="g">${esc(t.name)}</span>${inp(t.com,'com|'+i,'number','Commission %')}`)).join('')+row(`<span class="g"><input id="nt" placeholder="New order type"></span>${b('Add','newtype')}`);
@@ -419,7 +429,7 @@ Admin(){
 },
 Inventory(){
  const gs=[...new Set(S.stock.map(s=>s.grp||'Other items'))],n=S.stock.filter(isLow).length;if(sgr&&sgr!='low'&&!gs.includes(sgr))sgr='';
- return tip('Enter how much you have, the minimum you want to keep, and the purchase rate. At or below the minimum, the item shows as low stock on Home.')+
+ return tip('Enter how much you have, the minimum you want to keep, and the purchase rate. At or below the minimum, the item shows as low stock on Home.')+`<div class="btns">${b('Auto stock rules','gorules')}</div>`+
  `<div class="cats" style="flex-wrap:wrap">${[['','All '+S.stock.length],['low','Low stock '+n],...gs.map(g=>[g,g])].map(([k,l])=>b(l,'sgr|'+k,k==sgr)).join('')}</div><input id="sq" value="${esc(sq)}" placeholder="Search stock" aria-label="Search stock"><div id="sl">${stockList()}</div>`+row(b('+ New stock item','newstock'));
 },
 Report(){
@@ -548,7 +558,7 @@ document.addEventListener('click',e=>{
  if(a=='szall'){const l=S.items.filter(i=>i.cat==(S.cats.includes(cat)?cat:S.cats[0])&&(!sect||i.sec==sect)&&!sized(i));l.forEach(i=>mkSizes(i,PRE[x]));toast(l.length?l.length+' items now have '+PRE[x].join(' / ')+'. Enter the rates.':'These items already have sizes.',l.length)}
  if(a=='newsec'){const n=$('ns').value.replace(/\|/g,'').trim();if(!n)return toast('Enter a section name, e.g. Pizza.');const c=S.cats.includes(cat)?cat:S.cats[0];cat=c;sect=n;if(!secsOf(c).includes(n)){const i={id:uid(),n:Date.now(),cat:c,sec:n,name:'New item',price:100,cost:0,on:true};S.items.push(i);szo=i.id}}
  if(a=='sec')sec=x;
- if(a=='delcat'){const n=S.cats[x];if(S.cats.length<2)return toast('At least one category is needed.');S.items=S.items.filter(i=>i.cat!=n);S.cats.splice(x,1);carts={};cat='*'}
+ if(a=='delcat'){const n=S.cats[x];if(S.cats.length<2)return toast('At least one category is needed.');S.items=S.items.filter(i=>i.cat!=n);S.cats.splice(x,1);S.rules=S.rules.filter(r=>!(r.on=='cat'&&r.k==n||r.on=='sec'&&r.k.startsWith(n+'~')));carts={};cat='*'}
  if(a=='range')range=x;
  if(a=='add'){const c=cartNow();c[x]=(c[x]||0)+1}
  if(a=='sub'){const c=cartNow();if(c[x])c[x]--}
@@ -572,11 +582,17 @@ document.addEventListener('click',e=>{
  if(a=='newkey'){api('newkey',{}).then(r=>r.json()).then(r=>{location.href='/?k='+r.key});return}
  if(a=='seed'&&!S.items.length)S.items=fresh().items;
  if(a=='newitem')S.items.push({id:uid(),n:Date.now(),cat:S.cats.includes(cat)?cat:S.cats[0],name:'New item',price:100,cost:0,on:true,...(sect?{sec:sect}:{}),...(q=>q?{sizes:q.sizes.map(z=>({n:z.n,p:0,c:0}))}:{})(sect&&S.items.filter(i=>i.cat==cat&&i.sec==sect&&sized(i)).pop())});
- if(a=='delitem'){S.items=S.items.filter(i=>i.id!=x);}
+ if(a=='delitem'){S.items=S.items.filter(i=>i.id!=x);if(S.rules.some(r=>r.on=='item'&&r.k==x))S.rules=S.rules.filter(r=>!(r.on=='item'&&r.k==x))}
  if(a=='newcat'){const n=$('nc').value.replace(/\|/g,'').trim();if(!n||S.cats.includes(n))return;S.cats.push(n);cat=n}
  if(a=='newtype'){const n=$('nt').value.replace(/\|/g,'').trim();if(!n||S.types.some(t=>t.name==n))return;S.types.push({name:n,com:0})}
  if(a=='newstock'){sq='';S.stock.push({name:'New item',grp:sgr&&sgr!='low'?sgr:'Other items',unit:'kg',qty:0,min:0,rate:0});if(!sgr||sgr=='low')sgr='Other items'}
- if(a=='delstock'){S.stock=S.stock.filter(s=>s.id!=x)}
+ if(a=='delstock'){S.stock=S.stock.filter(s=>s.id!=x);if(S.rules.some(r=>r.s==x))S.rules=S.rules.filter(r=>r.s!=x)}
+ if(a=='rcv'){rcv=rcv==x?'':x;draw();if($('rq2'))$('rq2').focus();return}
+ if(a=='rcvok'){const s=S.stock.find(s=>s.id==x),n=+$('rq2').value;if(!s||!(n>0))return toast('Enter how much came in.');s.qty=Math.round(((+s.qty||0)+n)*1000)/1000;rcv='';toast(s.name+': now '+s.qty+' '+(s.unit||''),1)}
+ if(a=='edrule'){rul=x;draw();return}
+ if(a=='newrule')S.rules.push({id:rul=uid(),on:'word',k:'',z:'',w:'',s:'',q:1});
+ if(a=='delrule')S.rules=S.rules.filter(r=>r.id!=x);
+ if(a=='gorules'){tab='Admin';sec='Auto stock';draw();return}
  if(a=='waste'){const s=S.stock.find(s=>s.id==x);if(!s||!(s.qty>0))return toast('Enter the stock first.');const n=Math.min(1,s.qty);s.qty-=n;S.waste.push({t:Date.now(),amt:n*s.rate})}
  if(a=='backup')return file('amulya-backup.json',JSON.stringify(S,null,1));
  save();draw();
@@ -591,7 +607,7 @@ document.addEventListener('change',e=>{
  if(c.startsWith('bk|')){if(!bk)return;const k=c.slice(3);if(k=='inT'){const t=+new Date(el.value);if(t)bk.inT=t}else bk[k]=el.value;if($('bktot'))bkSync();return}
  if(c.startsWith('bp|')||c.startsWith('bg|')){bkIn(c,el.value);return}
  const [a,x,f]=c.split('|'),val=el.type=='number'?Math.max(0,+el.value||0):el.value;
- if(a=='restore'){el.files[0].text().then(t=>{const d=JSON.parse(t);if(!d.items||!d.orders)throw 0;if(!ready)throw 0;S={...S,...d};carts={};cat='*';save();draw();toast('Backup restored.',1)}).catch(()=>toast('This is not a valid backup file.'));return}
+ if(a=='restore'){el.files[0].text().then(t=>{const d=JSON.parse(t);if(!d.items||!d.orders)throw 0;if(!ready)throw 0;S={...S,...d};carts={};cat='*';raw=true;save();draw();toast('Backup restored.',1)}).catch(()=>toast('This is not a valid backup file.'));return}
  if(a=='hotel'){S.hotel={...S.hotel,[x]:val.trim()};save();return}
  if(a=='rate'){S.rates={...S.rates,[x]:val};save();return}
  if(a=='setup'){el.files[0].text().then(t=>{const d=JSON.parse(t);if(d.kind!='amulya-hotel-setup')throw 0;S.hotel={...S.hotel,...d.hotel};S.rates={...S.rates,...d.rates};['sign','stamp'].forEach(k=>{if(d[k]){S.brand=S.brand.filter(b=>b.id!=k);S.brand.push({id:k,img:d[k]})}});save().then(ok=>{if(ok)toast('Hotel details, signature and stamp added.',1)});draw()}).catch(()=>toast('This is not a valid setup file.'));return}
@@ -605,7 +621,8 @@ document.addEventListener('change',e=>{
  if(a=='pack'||a=='del'){const t=ticket();if(t){if(cur.edit)mark(t);t[a]=val;save()}else{const k=ckey();chg[k]={...chg[k],[a]:val}}calm();return}
  if(a=='z'){const i=S.items.find(i=>i.id==x),[j,k]=f.split('.'),z=i&&(i.sizes||[])[j];if(!z)return;if(k=='n'){const n=val.replace(/[|~]/g,'').trim();if(!n||i.sizes.some(q=>q!=z&&q.n==n)){toast('Use a different size name.');draw();return}z.n=n}else z[k]=val;save();return}
  if(a=='isec'){const i=S.items.find(i=>i.id==x);i.sec=val.replace(/\|/g,'').trim();save();calm();return}
- if(a=='catname'){const old=S.cats[x],n=val.replace(/\|/g,'').trim();if(n&&!S.cats.includes(n)){S.cats[x]=n;S.items.forEach(i=>{if(i.cat==old)i.cat=n});if(cat==old)cat=n}save();draw();return}
+ if(a=='ru'){const r=S.rules.find(r=>r.id==x);if(!r)return;if(f=='on'){const [on,...k]=val.split(':');r.on=on;r.k=k.join(':');if(on=='order'){r.z='';r.w=r.w||'parcel'}}else r[f]=val;save();calm();return}
+ if(a=='catname'){const old=S.cats[x],n=val.replace(/\|/g,'').trim();if(n&&!S.cats.includes(n)){S.cats[x]=n;S.items.forEach(i=>{if(i.cat==old)i.cat=n});S.rules.forEach(r=>{if(r.on=='cat'&&r.k==old)r.k=n;if(r.on=='sec'&&r.k.startsWith(old+'~'))r.k=n+r.k.slice(old.length)});if(cat==old)cat=n}save();draw();return}
  if(a=='i')S.items.find(i=>i.id==x)[f]=val;
  if(a=='s'){const s=S.stock.find(s=>s.id==x);if(!s)return;s[f]=val}
  if(a=='com')S.types[x].com=val;
