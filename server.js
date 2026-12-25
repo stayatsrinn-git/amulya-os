@@ -84,7 +84,7 @@ function openStore(dir){
    for(const {p,v,r} of changes){
     if(!PATH_OK.test(p)||(v!=null&&typeof v!='object'))return{bad:true};
     const cur=docs.get(p);
-    if(shut&&!openMay(p,cur&&cur.v,v))return{locked:true};
+    if(shut&&(!openMay(p,cur&&cur.v,v)||!editMay(p,cur&&cur.v,v)))return{locked:true};
     if(staff&&!staffMay(p,cur&&cur.v,v))return{denied:true};
     if((cur?cur.r:0)!==(r||0)){no.push(p);continue}
     if(!cur&&v&&p.startsWith('orders/')&&v.status=='open'&&(v.type=='Table'||v.type=='Room')&&orders().some(o=>o.status=='open'&&o.type==v.type&&o.place==v.place))no.push(p);
@@ -105,6 +105,20 @@ function openStore(dir){
   snap(n){fs.copyFileSync(file,path.join(dir,'backups',n+'.jsonl'))},
   close(){try{fs.closeSync(fd)}catch{}}
  };
+}
+// Changing or cancelling an order, bill, booking or payout needs the Admin password. Normal work does not:
+// new orders, adding items, taking payment, kitchen "Ready", check-in, further room payments and check-out.
+const lineCount=o=>(o.lines||[]).reduce((m,l)=>(m[l.id+'@'+l.price]=(m[l.id+'@'+l.price]||0)+l.q,m),{});
+const STAY=['room','kind','name','phone','idType','idNo','people','g','others','via','company','cgst','caddr','inT','nights','hours','rate','custom','gst'];
+function editMay(p,old,v){
+ if(!/^(orders|stays|payouts)\//.test(p))return true;
+ if(!old)return!v||v.status!='cancel';
+ if(!v||p.startsWith('payouts/')||v.status=='cancel'&&old.status!='cancel')return false;
+ if(p.startsWith('stays/')){const a=old.pays||[],b=v.pays||[];
+  return(old.status=='in'||old.status==v.status)&&STAY.every(k=>JSON.stringify(old[k])==JSON.stringify(v[k]))&&JSON.stringify(a)==JSON.stringify(b.slice(0,a.length))}
+ if(old.status=='open'){const a=lineCount(old),b=lineCount(v);return Object.keys(a).every(k=>b[k]>=a[k])}
+ const f=o=>JSON.stringify({...o,pay:0,used:0,kots:(o.kots||[]).map(k=>({...k,done:0}))}).replace(',"used":0','');
+ return f(old)==f(v)&&(old.pay==v.pay||old.pay=='Pending');
 }
 // While Admin is locked: tables can be added and items switched on or off, nothing else in the setup changes.
 function openMay(p,old,v){
