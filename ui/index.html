@@ -90,6 +90,7 @@ const pick=k=>{const [id,z]=String(k).split('~'),i=S.items.find(i=>i.id==id);if(
 const total=o=>Math.round(net(o)*(1+(+o.gst||0)/100));
 const held=o=>(o.hold||[]).reduce((s,h)=>{const i=pick(h.id);return s+(i?i.price*h.q:0)},0)+extra(o);
 const boss=()=>role=='owner';
+const discRow=o=>row(`<span class="g">Discount</span>${inp(o.disc||0,'disc','number','Discount')}${b('₹','discp|0',!o.discP)}${b('%','discp|1',o.discP)}`);
 const isOpen=o=>o.status=='open';
 const tableLike=t=>t=='Table'||t=='Room';
 const ticket=()=>!cur?null:cur.id?S.orders.find(o=>o.id==cur.id&&(isOpen(o)||cur.edit)):tableLike(cur.type)?S.orders.find(o=>isOpen(o)&&o.type==cur.type&&o.place==cur.place):null;
@@ -371,10 +372,10 @@ Order(){
   (cur.edit?row(b('Add to bill','send',true)):row(b('KOT & Hold','send',true).replace('<button','<button style="flex:1;min-height:54px"')+b('Hold without KOT','hold')));
  const mine=boss();
  const quickT=!tableLike(cur.type),cx=o||chg[ckey()]||{},cf=(k,l)=>row(`<span class="g">${l} ₹</span>${inp(cx[k]||0,k,'number',l)}`),charges=mine?(quickT?'':cf('cabin','Cabin charge'))+cf('pack','Packaging charge')+(quickT?cf('del','Delivery charge'):''):'';
- if(!(o&&o.lines.length)&&quickT&&L.length)side+=charges+row(`<span class="g">Items ${rs(L.reduce((s,l)=>s+l.q*l.price,0))}${extra(cx)?'<br>Charges '+rs(extra(cx)):''}</span><b style="font-size:1.4rem">${rs(L.reduce((s,l)=>s+l.q*l.price,0)+extra(cx))}</b>`);
+ if(!(o&&o.lines.length)&&quickT&&L.length){const z={gst:+S.gst||0,...cx,lines:L};side+=(mine?discRow(cx):'')+charges+row(`<span class="g">Items ${rs(sub(z))}${less(z)?'<br>Discount −'+rs(less(z)):''}${extra(z)?'<br>Charges '+rs(extra(z)):''}${z.gst?'<br>GST '+z.gst+'%':''}</span><b style="font-size:1.4rem">${rs(total(z))}</b>`)}
  if(o&&o.lines.length){
   side+=(cur.edit?'':'<h2>In the bill</h2>'+((o.nk||[]).length?row(`<span class="g">No KOT sent for: ${o.nk.map(l=>l.q+' × '+esc(l.name)).join(', ')}</span>${b('Send KOT now','kotnow')}`):''))+o.lines.map((l,i)=>row(`<span class="g">${l.q} × ${esc(l.name)}</span><b>${rs(l.q*l.price)}</b>${mine?b('Remove 1','void|'+i):''}`)).join('')+
-  (mine?row(`<span class="g">Discount</span>${inp(o.disc||0,'disc','number','Discount')}${b('₹','discp|0',!o.discP)}${b('%','discp|1',o.discP)}`)+
+  (mine?discRow(o)+
   (+o.svc?row(`<span class="g">Service charge % (old)</span>${inp(o.svc||0,'svc','number','Service charge')}`):'')+charges:'')+
   row(`<span class="g">Customer name / phone</span><span class="g">${inp(o.cust||'','cust','text','Optional')}</span>`)+
   row(`<span class="g">Subtotal ${rs(sub(o))}${less(o)?'<br>Discount −'+rs(less(o)):''}${svc(o)?'<br>Service charge '+rs(svc(o)):''}${+o.cabin?'<br>Cabin charge '+rs(o.cabin):''}${+o.pack?'<br>Packaging charge '+rs(o.pack):''}${+o.del?'<br>Delivery charge '+rs(o.del):''}${+o.gst?'<br>GST '+o.gst+'% '+rs(net(o)*o.gst/100):''}</span><b style="font-size:1.4rem">Total ${rs(total(o))}</b>`)}
@@ -532,7 +533,7 @@ document.addEventListener('click',e=>{
  if(a=='void'&&t){const l=t.lines[x];t.voids=[...(t.voids||[]),{t:Date.now(),name:l.name}];if(--l.q<=0)t.lines.splice(x,1);
   const u=(t.nk||[]).find(z=>z.id==l.id);if(u){if(--u.q<=0)t.nk=t.nk.filter(z=>z!=u);if(!t.nk.length)delete t.nk}else
   for(const k of t.kots){const m=!k.done&&k.lines.find(z=>z.id==l.id&&z.q>0);if(m){m.q--;k.lines=k.lines.filter(z=>z.q>0);break}}}
- if(a=='discp'&&t)t.discP=x=='1';
+ if(a=='discp'){if(t)t.discP=x=='1';else if(cur)chg[ckey()]={...chg[ckey()],discP:x=='1'}}
  // turns the chosen items into a KOT on the running order, or adds them to a closed bill
  const commit=nokot=>{const L=lines();let o=ticket();if(!L.length)return o;const k=ckey(),sent={};L.forEach(l=>sent[k+l.id]=l.note);
   if(!o){o=blank();S.orders.push(o)}
@@ -619,7 +620,7 @@ document.addEventListener('change',e=>{
  if(a=='conf')S[x]=val;
  if(a=='note'){notes[ckey()+x]=val;return}
  if(a=='photo'){const f=el.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const c=document.createElement('canvas'),k=Math.max(280/im.width,210/im.height);c.width=280;c.height=210;c.getContext('2d').drawImage(im,(280-im.width*k)/2,(210-im.height*k)/2,im.width*k,im.height*k);URL.revokeObjectURL(u);const i=S.items.find(i=>i.id==x);if(i){i.img=c.toDataURL('image/jpeg',.72);save();draw()}};im.onerror=()=>toast('Could not open this photo. Choose a JPG or PNG.');im.src=u;return}
- if(a=='disc'||a=='cust'||a=='svc'){const t=ticket();if(t){if(cur.edit)mark(t);t[a]=val;save();calm()}return}
+ if(a=='disc'||a=='cust'||a=='svc'){const t=ticket();if(t){if(cur.edit)mark(t);t[a]=val;save()}else if(a=='disc'&&cur){const k=ckey();chg[k]={...chg[k],disc:val}}calm();return}
  if(a=='cabin'||a=='pack'||a=='del'){const t=ticket();if(t){if(cur.edit)mark(t);t[a]=val;save()}else{const k=ckey();chg[k]={...chg[k],[a]:val}}calm();return}
  if(a=='z'){const i=S.items.find(i=>i.id==x),[j,k]=f.split('.'),z=i&&(i.sizes||[])[j];if(!z)return;if(k=='n'){const n=val.replace(/[|~]/g,'').trim();if(!n||i.sizes.some(q=>q!=z&&q.n==n)){toast('Use a different size name.');draw();return}z.n=n}else z[k]=val;save();return}
  if(a=='isec'){const i=S.items.find(i=>i.id==x);i.sec=val.replace(/\|/g,'').trim();save();calm();return}
