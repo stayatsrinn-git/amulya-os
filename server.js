@@ -123,7 +123,7 @@ function staffMay(p,old,v){
  const o=old||{lines:[]},n=k=>(k.lines||[]).reduce((m,l)=>(m[l.id+'@'+l.price]=(m[l.id+'@'+l.price]||0)+l.q,m),{}),a=n(o),b=n(v);
  if(Object.keys(a).some(k=>!(b[k]>=a[k])))return false;
  if((v.lines||[]).some(l=>!(l.q>0)||!(l.price>=0)))return false;
- return['disc','discP','svc','pack','del','gst','pay'].every(k=>String(o[k]||'')==String(v[k]||'')||(!old&&k=='gst'));
+ return['disc','discP','svc','cabin','pack','del','gst','pay'].every(k=>String(o[k]||'')==String(v[k]||'')||(!old&&k=='gst'));
 }
 // What a staff phone receives: rooms show only as occupied, never who is staying.
 function forStaff({p,v,r}){

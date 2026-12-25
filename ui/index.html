@@ -82,7 +82,7 @@ const row=(h,c='')=>`<div class="r ${c}">${h}</div>`;
 const sub=o=>o.lines.reduce((s,l)=>s+l.q*l.price,0);
 const less=o=>Math.min(sub(o),o.discP?sub(o)*Math.min(100,+o.disc||0)/100:+o.disc||0);
 const svc=o=>(sub(o)-less(o))*(+o.svc||0)/100;
-const extra=o=>(+o.pack||0)+(+o.del||0);
+const extra=o=>(+o.cabin||0)+(+o.pack||0)+(+o.del||0);
 const net=o=>sub(o)-less(o)+svc(o)+extra(o);
 // an item can be sold in sizes; a size is written as item~size, and one without a rate is not offered
 const sized=i=>(i.sizes||[]).length>0,sizesOf=i=>(i.sizes||[]).filter(z=>z.n&&+z.p>0);
@@ -370,17 +370,17 @@ Order(){
  if(L.length)side+=L.map(l=>row(`<span class="g">${l.q} × ${esc(l.name)}${cur.edit?'':`<input data-c="note|${l.id}" value="${esc(notes[ckey()+l.id]||'')}" placeholder="Note: less spicy" aria-label="Note">`}</span><b>${rs(l.q*l.price)}</b>${b('−','sub|'+l.id)}`)).join('')+
   (cur.edit?row(b('Add to bill','send',true)):row(b('KOT & Hold','send',true).replace('<button','<button style="flex:1;min-height:54px"')+b('Hold without KOT','hold')));
  const mine=boss();
- const quickT=!tableLike(cur.type),cx=o||chg[ckey()]||{},cf=(k,l)=>row(`<span class="g">${l} ₹</span>${inp(cx[k]||0,k,'number',l)}`),charges=mine?cf('pack','Packaging charge')+(quickT?cf('del','Delivery charge'):''):'';
+ const quickT=!tableLike(cur.type),cx=o||chg[ckey()]||{},cf=(k,l)=>row(`<span class="g">${l} ₹</span>${inp(cx[k]||0,k,'number',l)}`),charges=mine?(quickT?'':cf('cabin','Cabin charge'))+cf('pack','Packaging charge')+(quickT?cf('del','Delivery charge'):''):'';
  if(!(o&&o.lines.length)&&quickT&&L.length)side+=charges+row(`<span class="g">Items ${rs(L.reduce((s,l)=>s+l.q*l.price,0))}${extra(cx)?'<br>Charges '+rs(extra(cx)):''}</span><b style="font-size:1.4rem">${rs(L.reduce((s,l)=>s+l.q*l.price,0)+extra(cx))}</b>`);
  if(o&&o.lines.length){
-  side+=(cur.edit?'':'<h2>Sent to kitchen</h2>')+o.lines.map((l,i)=>row(`<span class="g">${l.q} × ${esc(l.name)}</span><b>${rs(l.q*l.price)}</b>${mine?b('Remove 1','void|'+i):''}`)).join('')+
+  side+=(cur.edit?'':'<h2>In the bill</h2>'+((o.nk||[]).length?row(`<span class="g">No KOT sent for: ${o.nk.map(l=>l.q+' × '+esc(l.name)).join(', ')}</span>${b('Send KOT now','kotnow')}`):''))+o.lines.map((l,i)=>row(`<span class="g">${l.q} × ${esc(l.name)}</span><b>${rs(l.q*l.price)}</b>${mine?b('Remove 1','void|'+i):''}`)).join('')+
   (mine?row(`<span class="g">Discount</span>${inp(o.disc||0,'disc','number','Discount')}${b('₹','discp|0',!o.discP)}${b('%','discp|1',o.discP)}`)+
-  row(`<span class="g">Service charge %</span>${inp(o.svc||0,'svc','number','Service charge')}`)+charges:'')+
+  (+o.svc?row(`<span class="g">Service charge % (old)</span>${inp(o.svc||0,'svc','number','Service charge')}`):'')+charges:'')+
   row(`<span class="g">Customer name / phone</span><span class="g">${inp(o.cust||'','cust','text','Optional')}</span>`)+
-  row(`<span class="g">Subtotal ${rs(sub(o))}${less(o)?'<br>Discount −'+rs(less(o)):''}${svc(o)?'<br>Service charge '+rs(svc(o)):''}${+o.pack?'<br>Packaging charge '+rs(o.pack):''}${+o.del?'<br>Delivery charge '+rs(o.del):''}${+o.gst?'<br>GST '+o.gst+'% '+rs(net(o)*o.gst/100):''}</span><b style="font-size:1.4rem">Total ${rs(total(o))}</b>`)}
+  row(`<span class="g">Subtotal ${rs(sub(o))}${less(o)?'<br>Discount −'+rs(less(o)):''}${svc(o)?'<br>Service charge '+rs(svc(o)):''}${+o.cabin?'<br>Cabin charge '+rs(o.cabin):''}${+o.pack?'<br>Packaging charge '+rs(o.pack):''}${+o.del?'<br>Delivery charge '+rs(o.del):''}${+o.gst?'<br>GST '+o.gst+'% '+rs(net(o)*o.gst/100):''}</span><b style="font-size:1.4rem">Total ${rs(total(o))}</b>`)}
  if(cur.edit)return `<div class="cols"><div>${menu}</div><div id="side">${side}${row(b('Done editing','editdone',true)+b('Bill print','print|'+o.id))}${row('Payment'+[...S.pays,'Pending'].map(p=>b(p,'paid|'+o.id+'|'+p,o.pay==p)).join(''))}</div></div>`;
  const quick=!tableLike(cur.type),sent=o&&o.lines.length;
- if(L.length&&!quick)side+=tip(sent?'Send the new items first, then close the bill.':'KOT & Hold prints the KOT and keeps the '+cur.type.toLowerCase()+' occupied until you take payment.');
+ if(L.length&&!quick)side+=tip(sent?'Add the new items with KOT & Hold or Hold without KOT, then close the bill.':'KOT & Hold prints the KOT. Hold without KOT adds the items to the bill without printing one. The '+cur.type.toLowerCase()+' stays occupied until you take payment.');
  else if(!mine&&sent)side+=row(b('Print bill','print',true))+tip('Payment and bill changes are done at the counter.');
  else if(sent||(mine&&L.length))side+='<h2>Payment</h2><div class="btns" style="margin-top:4px">'+[...S.pays,'Pending'].map(p=>b(p,'pm|'+p,payM==p)).join('')+'</div>'+`<div class="btns"><button data-a="makebill" class="${payM?'on':''}" style="width:100%;min-height:54px">${payM?'Make bill · '+esc(payM):'Choose payment to make the bill'}</button></div>`+tip('The bill closes and the '+(quick?'order':cur.type.toLowerCase())+' becomes free. Pending bills stay in Bills until paid.');
  side+=noteBox();
@@ -455,18 +455,18 @@ async function closeBill(id,m){
  let o=S.orders.find(o=>o.id==id);if(!o||!isOpen(o)||!o.lines.length)return;
  const [t,h]=parts({...o,pay:m}),go=set.preview===false?1:await preview(t+' · '+m,paper(t,h),false,true);if(!go)return;
  o=S.orders.find(o=>o.id==id);if(!o||!isOpen(o))return toast('This bill was already closed.');
- o.pay=m;o.status='settled';o.end=Date.now();payM='';if(tab=='Order'){cur=null;sg=o.type=='Table'?'Tables':o.type=='Room'?'Room':'Parcel';tab='Tables';scrollTo(0,0)}draw();
+ o.pay=m;o.status='settled';delete o.nk;o.end=Date.now();payM='';if(tab=='Order'){cur=null;sg=o.type=='Table'?'Tables':o.type=='Room'?'Room':'Parcel';tab='Tables';scrollTo(0,0)}draw();
  if(!await save())return;const z=S.orders.find(o=>o.id==id);if(!z)return;
  if(go==1){const [t,h]=parts(z);printOut(t,h,true)}else toast('Bill #'+z.no+' saved, '+m+'.',1)}
 const mark=o=>{const e=o.edits||(o.edits=[]);if(!e.length||Date.now()-e[e.length-1].t>6e5)e.push({t:Date.now(),was:total(o)})};
 const live=()=>S.orders.filter(o=>o.status=='settled'&&inRange(o.t));
 const ranges=()=>seg(['Today','7 days','30 days','All'].map(r=>b(r,'range|'+r,r==range)));
-const lines=()=>!cur?[]:Object.entries(cartNow()).map(([id,q])=>{const i=pick(id);return i&&i.on&&q>0?{id,name:i.name,cat:i.cat,price:i.price,cost:i.cost,q,note:notes[ckey()+i.id]||''}:null}).filter(Boolean);
+const lines=()=>!cur?[]:Object.entries(cartNow()).map(([id,q])=>{const i=pick(id);return i&&i.on&&q>0?{id,name:i.name,cat:i.cat,price:i.price,cost:i.cost,q,note:notes[ckey()+id]||''}:null}).filter(Boolean);
 const slip=(o,k)=>printOut(...parts(o,k));
 function parts(o,k){
  const K=k!=null,L=K?o.kots[k].lines:o.lines,tax=total(o)-Math.round(net(o));
  const body=L.map(l=>K?`<tr><td><b>${l.q} ×</b></td><td><b>${esc(l.name)}</b>${l.note?'<br>* '+esc(l.note):''}</td></tr>`:`<tr><td>${esc(l.name)}<br>${l.q} × ${rs(l.price)}</td><td align=right>${rs(l.q*l.price)}</td></tr>`).join('');
- const foot=K?'':`Subtotal ${rs(sub(o))}<br>`+(less(o)?`Discount${o.discP?' '+o.disc+'%':''} -${rs(less(o))}<br>`:'')+(svc(o)?`Service charge ${o.svc}% ${rs(svc(o))}<br>`:'')+(+o.pack?`Packaging charge ${rs(o.pack)}<br>`:'')+(+o.del?`Delivery charge ${rs(o.del)}<br>`:'')+(+o.gst?`CGST ${o.gst/2}% ₹${(net(o)*o.gst/200).toFixed(2)}<br>SGST ${o.gst/2}% ₹${(net(o)*o.gst/200).toFixed(2)}<br>`:'')+`<h3>Total ${rs(total(o))}</h3>${o.pay?'Payment: '+esc(o.pay):''}<p align=center>Thank you, visit again</p>`;
+ const foot=K?'':`Subtotal ${rs(sub(o))}<br>`+(less(o)?`Discount${o.discP?' '+o.disc+'%':''} -${rs(less(o))}<br>`:'')+(svc(o)?`Service charge ${o.svc}% ${rs(svc(o))}<br>`:'')+(+o.cabin?`Cabin charge ${rs(o.cabin)}<br>`:'')+(+o.pack?`Packaging charge ${rs(o.pack)}<br>`:'')+(+o.del?`Delivery charge ${rs(o.del)}<br>`:'')+(+o.gst?`CGST ${o.gst/2}% ₹${(net(o)*o.gst/200).toFixed(2)}<br>SGST ${o.gst/2}% ₹${(net(o)*o.gst/200).toFixed(2)}<br>`:'')+`<h3>Total ${rs(total(o))}</h3>${o.pay?'Payment: '+esc(o.pay):''}<p align=center>Thank you, visit again</p>`;
  const head=K?`<h2 align=center>KOT ${o.no}-${k+1}</h2>`:`<h2 align=center>${esc(S.name)}</h2><p align=center>${esc(S.address||'')}${S.gstin?'<br>GSTIN: '+esc(S.gstin):''}</p>Bill No. ${o.no}<br>`;
  return[(K?'KOT ':'Bill ')+o.no,`${head}<b>${where(o)}</b><br>${new Date(K?o.kots[k].t:o.t).toLocaleString('en-IN')}<hr><table>${body}</table><hr>${foot}`,K];
 }
@@ -530,12 +530,14 @@ document.addEventListener('click',e=>{
  if(a=='move')move=!move;
  if(a=='moveto'&&t){const k=ckey(),c=carts[k];delete carts[k];if(c){carts[tableLike(x)?x+' '+y:k]=c;Object.keys(c).forEach(i=>{notes[x+' '+y+i]=notes[k+i];delete notes[k+i]})}t.type=x;t.place=y;cur={type:x,place:y};move=false}
  if(a=='void'&&t){const l=t.lines[x];t.voids=[...(t.voids||[]),{t:Date.now(),name:l.name}];if(--l.q<=0)t.lines.splice(x,1);
+  const u=(t.nk||[]).find(z=>z.id==l.id);if(u){if(--u.q<=0)t.nk=t.nk.filter(z=>z!=u);if(!t.nk.length)delete t.nk}else
   for(const k of t.kots){const m=!k.done&&k.lines.find(z=>z.id==l.id&&z.q>0);if(m){m.q--;k.lines=k.lines.filter(z=>z.q>0);break}}}
  if(a=='discp'&&t)t.discP=x=='1';
  // turns the chosen items into a KOT on the running order, or adds them to a closed bill
- const commit=()=>{const L=lines();let o=ticket();if(!L.length)return o;const k=ckey(),sent={};L.forEach(l=>sent[k+l.id]=l.note);
+ const commit=nokot=>{const L=lines();let o=ticket();if(!L.length)return o;const k=ckey(),sent={};L.forEach(l=>sent[k+l.id]=l.note);
   if(!o){o=blank();S.orders.push(o)}
-  if(!cur.edit)o.kots.push({t:Date.now(),done:false,lines:L.map(l=>({id:l.id,name:l.name,q:l.q,note:l.note}))});
+  if(nokot){o.nk=o.nk||[];L.forEach(l=>{const m=o.nk.find(z=>z.id==l.id&&(z.note||'')==(l.note||''));if(m)m.q+=l.q;else o.nk.push({id:l.id,name:l.name,q:l.q,note:l.note})})}
+  else if(!cur.edit)o.kots.push({t:Date.now(),done:false,lines:L.map(l=>({id:l.id,name:l.name,q:l.q,note:l.note}))});
   L.forEach(l=>{const m=o.lines.find(z=>z.id==l.id&&z.price==l.price);if(m)m.q+=l.q;else{const{note,...c}=l;o.lines.push(c)}delete notes[k+l.id]});
   undo[k]={cart:{...cartNow()},notes:sent,chg:chg[k]};delete carts[k];delete chg[k];delete o.hold;o.billed=false;
   if(!tableLike(o.type)&&!cur.edit)cur={id:o.id,type:o.type,place:''};
@@ -546,8 +548,7 @@ document.addEventListener('click',e=>{
  if(a=='pm'){payM=x;draw();return}
  if(a=='makebill'&&cur){if(!payM)return toast('Choose Cash, UPI or Pending first.');const fresh=lines().length,o=commit(),m=payM;if(!o||!o.lines.length)return toast('Choose items first.');if(o.hold&&o.hold.length)return toast('Send or remove the items on hold first.');draw();(fresh?thenPrint(o.id,o.kots.length-1):Promise.resolve()).then(()=>closeBill(o.id,m));return}
  if(a=='send'&&cur){if(!lines().length)return;const o=commit();if(cur.edit){draw();save();return}cur=null;sg=o.type=='Table'?'Tables':o.type=='Room'?'Room':'Parcel';tab='Tables';scrollTo(0,0);draw();thenPrint(o.id,o.kots.length-1);return}
- if(a=='hold'&&cur){const L=lines(),k=ckey();if(!L.length)return;let o=t;if(!o){o=blank();S.orders.push(o)}
-  o.hold=L.map(l=>({id:l.id,q:l.q,note:l.note}));undo[k]={cart:{...cartNow()},notes:{},chg:chg[k]};delete carts[k];delete chg[k];cur=null;tab='Tables';toast('Order on hold. Tap the table to open it anytime.',1)}
+ if(a=='hold'&&cur){if(!lines().length)return;const o=commit(true);cur=null;sg=o.type=='Table'?'Tables':o.type=='Room'?'Room':'Parcel';tab='Tables';scrollTo(0,0);toast('Added to the bill. No KOT was printed.',1)}
  if(a=='cat'){cat=x;find='';sect='';szo=''}
  if(a=='sect')sect=x;
  if(a=='szhint')return toast('Choose a size below the photo.');
@@ -574,6 +575,7 @@ document.addEventListener('click',e=>{
  if(a=='addtable'){const n=$('ntab').value.replace(/[|,]/g,'').trim();if(!n)return toast('Enter a table number or name.');if(S.tables.includes(n))return toast('This table already exists.');S.tables.push(n)}
  if(a=='cancel'){const o=ord();o.status='cancel';(o.kots||[]).forEach(k=>k.done=true);if(tab=='Order'){cur=null;tab='Tables'}}
  if(a=='kot')return slip(ord(),+y);
+ if(a=='kotnow'){if(!t||!(t.nk||[]).length)return;t.kots.push({t:Date.now(),done:false,lines:t.nk});delete t.nk;draw();thenPrint(t.id,t.kots.length-1);return}
  if(a=='print'){if(x)return slip(ord());const fresh=lines().length,o=commit();if(!o)return;draw();thenPrint(o.id,fresh?o.kots.length-1:null,true);return}
  if(a=='sec'&&(x=='Connect phone'||x=='Printer')||a=='pc'){pc=null;getPc()}
  if(a=='pvset'){api('set',{preview:set.preview===false}).catch(()=>toast('Not saved.'));return}
@@ -599,7 +601,7 @@ document.addEventListener('click',e=>{
 });
 // redraws a moment later, so the next box being tapped is not replaced under the finger
 const calm=()=>{dirty=true;setTimeout(()=>{if(!dirty)return;const e=document.activeElement,c=e&&e.tagName=='INPUT'&&e.dataset.c;
- if(tab!='Order'||!/^(pack|del|disc|svc|cust)$/.test(c||'')||e.value!=e.defaultValue)return redraw();
+ if(tab!='Order'||!/^(cabin|pack|del|disc|svc|cust)$/.test(c||'')||e.value!=e.defaultValue)return redraw();
  dirty=false;draw();const n=$('side')&&$('side').querySelector(`[data-c="${c}"]`);if(n){n.focus();if(n.type=='number')n.select()}},300)};
 const bkIn=(c,v)=>{if(!bk)return;const [k,x,f]=c.split('|');if(k=='bg'){if(bk.g[x])bk.g[x][f]=v}else if(x in bk.pm){bk.pm[x]=v;bkSync()}};
 document.addEventListener('change',e=>{
@@ -618,7 +620,7 @@ document.addEventListener('change',e=>{
  if(a=='note'){notes[ckey()+x]=val;return}
  if(a=='photo'){const f=el.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const c=document.createElement('canvas'),k=Math.max(280/im.width,210/im.height);c.width=280;c.height=210;c.getContext('2d').drawImage(im,(280-im.width*k)/2,(210-im.height*k)/2,im.width*k,im.height*k);URL.revokeObjectURL(u);const i=S.items.find(i=>i.id==x);if(i){i.img=c.toDataURL('image/jpeg',.72);save();draw()}};im.onerror=()=>toast('Could not open this photo. Choose a JPG or PNG.');im.src=u;return}
  if(a=='disc'||a=='cust'||a=='svc'){const t=ticket();if(t){if(cur.edit)mark(t);t[a]=val;save();calm()}return}
- if(a=='pack'||a=='del'){const t=ticket();if(t){if(cur.edit)mark(t);t[a]=val;save()}else{const k=ckey();chg[k]={...chg[k],[a]:val}}calm();return}
+ if(a=='cabin'||a=='pack'||a=='del'){const t=ticket();if(t){if(cur.edit)mark(t);t[a]=val;save()}else{const k=ckey();chg[k]={...chg[k],[a]:val}}calm();return}
  if(a=='z'){const i=S.items.find(i=>i.id==x),[j,k]=f.split('.'),z=i&&(i.sizes||[])[j];if(!z)return;if(k=='n'){const n=val.replace(/[|~]/g,'').trim();if(!n||i.sizes.some(q=>q!=z&&q.n==n)){toast('Use a different size name.');draw();return}z.n=n}else z[k]=val;save();return}
  if(a=='isec'){const i=S.items.find(i=>i.id==x);i.sec=val.replace(/\|/g,'').trim();save();calm();return}
  if(a=='ru'){const r=S.rules.find(r=>r.id==x);if(!r)return;if(f=='on'){const [on,...k]=val.split(':');r.on=on;r.k=k.join(':');if(on=='order'){r.z='';r.w=r.w||'parcel'}}else r[f]=val;save();calm();return}
