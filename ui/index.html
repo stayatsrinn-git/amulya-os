@@ -69,7 +69,7 @@ function fresh(){
  return{name:'Amulya',address:'',gstin:'',gst:0,pays:['UPI','Cash'],cats:['Chinese','Continental','Beverages'],items,
  types:[{name:'Table',com:0},{name:'Room',com:0},{name:'Takeaway',com:0},{name:'Swiggy',com:0},{name:'Zomato',com:0}],
  tables:Array.from({length:20},(_,i)=>String(i+1)),rooms:['101','102','103','104','105','106'],
- hotel:{name:'',address:'',phone:'',email:'',gstin:''},rates:{},via:['Direct (Walk-in)','Mera Hotel','OYO','Booking.com'],fullId:false,nextInv:1,stk:1,rules:[],stays:[],rstate:[],brand:[],slips:[],stock:[],waste:[],orders:[],nid:1000,no:1};
+ hotel:{name:'',address:'',phone:'',email:'',gstin:''},rates:{},via:['Direct (Walk-in)','Mera Hotel','OYO','Booking.com'],fullId:false,nextInv:1,stk:1,rules:[],stays:[],rstate:[],brand:[],slips:[],stock:[],waste:[],payouts:[],orders:[],nid:1000,no:1};
 }
 let S={...fresh(),items:[]},last={},ready=0,pc=null,qrFor='staff',set={},armed='',dirty=false;
 let cur=null,carts={},notes={},move=false,tab='Home',cat='*',find='',span='60 min',role='owner',type='Table',place='',range='Today',sec='Menu items';
@@ -87,12 +87,15 @@ const net=o=>sub(o)-less(o)+svc(o)+extra(o);
 // an item can be sold in sizes; a size is written as item~size, and one without a rate is not offered
 const sized=i=>(i.sizes||[]).length>0,sizesOf=i=>(i.sizes||[]).filter(z=>z.n&&+z.p>0);
 const pick=k=>{const [id,z]=String(k).split('~'),i=S.items.find(i=>i.id==id);if(!i)return null;if(!sized(i))return z?null:{on:i.on,cat:i.cat,name:i.name,price:+i.price,cost:+i.cost};const v=sizesOf(i).find(v=>v.n==z);return v?{on:i.on,cat:i.cat,name:i.name+' ('+v.n+')',price:+v.p,cost:+v.c||0}:null};
-const total=o=>Math.round(net(o)*(1+(+o.gst||0)/100));
+const total=o=>o.online?+o.amt||Math.round(net(o)):Math.round(net(o)*(1+(+o.gst||0)/100));
 const held=o=>(o.hold||[]).reduce((s,h)=>{const i=pick(h.id);return s+(i?i.price*h.q:0)},0)+extra(o);
 const boss=()=>role=='owner';
+const amtRow=o=>row(`<span class="g">${esc(cur.type)} amount ₹ (optional)</span>${inp(o.amt||'','amt','number','Amount')}`);
 const discRow=o=>row(`<span class="g">Discount</span>${inp(o.disc||0,'disc','number','Discount')}${b('₹','discp|0',!o.discP)}${b('%','discp|1',o.discP)}`);
 const isOpen=o=>o.status=='open';
 const tableLike=t=>t=='Table'||t=='Room';
+// Swiggy and Zomato bill the customer and pay later, so these orders get a KOT but no bill and no cash or UPI
+const isOnl=n=>{const t=S.types.find(t=>t.name==n);return!!t&&!tableLike(n)&&(t.online??/swiggy|zomato/i.test(n))};
 const ticket=()=>!cur?null:cur.id?S.orders.find(o=>o.id==cur.id&&(isOpen(o)||cur.edit)):tableLike(cur.type)?S.orders.find(o=>isOpen(o)&&o.type==cur.type&&o.place==cur.place):null;
 const ckey=()=>cur.id||cur.type+' '+(cur.place||'');
 const cartNow=()=>carts[ckey()]||(carts[ckey()]={});
@@ -100,7 +103,7 @@ const mins=t=>Math.max(0,Math.round((Date.now()-t)/60000));
 const text=o=>o.lines.map(l=>l.q+'× '+esc(l.name)).join(', ');
 const where=o=>esc(o.type+(o.place?' '+o.place:''));
 const toast=(m,good)=>{const t=$('toast');t.className=good?'good':'';t.textContent=m;t.hidden=false;clearTimeout(t.h);t.h=setTimeout(()=>t.hidden=true,3500)};
-const COLS=['items','orders','stock','waste','stays','rstate','brand','slips'];
+const COLS=['items','orders','stock','waste','stays','rstate','brand','slips','payouts'];
 const CONF=['name','address','gstin','gst','pays','cats','types','tables','rooms','hotel','rates','via','nextInv','fullId','stk','rules'];
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function docs(){const m={};m['config/main']=JSON.stringify(Object.fromEntries(CONF.map(k=>[k,S[k]])));COLS.forEach(c=>S[c].forEach(x=>{if(!x.id)x.id=uid();m[c+'/'+x.id]=JSON.stringify(x)}));return m}
@@ -160,12 +163,13 @@ const STAFF=['Tables','Order','Kitchen'];
 async function getPc(){try{pc=await(await api('pc')).json()}catch{pc={remote:true}}redraw()}
 function redraw(){const a=document.activeElement;if(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)&&$('v').contains(a)){dirty=true;return}dirty=false;draw()}
 function file(name,data){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}
-const inRange=t=>range=='All'||(range=='Today'?new Date(t).toDateString()==new Date().toDateString():Date.now()-t<(range=='30 days'?30:7)*864e5);
+const inMonth=(t,back)=>{const d=new Date(t),n=new Date();return d.getFullYear()*12+d.getMonth()==n.getFullYear()*12+n.getMonth()-back};
+const inRange=t=>range=='This month'?inMonth(t,0):range=='Last month'?inMonth(t,1):range=='All'||(range=='Today'?new Date(t).toDateString()==new Date().toDateString():Date.now()-t<(range=='30 days'?30:7)*864e5);
 function group(list,key,val){const m={};list.forEach(x=>m[key(x)]=(m[key(x)]||0)+val(x));return Object.entries(m).sort((a,b)=>b[1]-a[1])}
 const table=(rows,f=rs)=>rows.map(([k,v])=>row(`<span class="g">${esc(k)}</span><b>${f(v)}</b>`)).join('')||row('No data yet');
 
-const IC={Home:'M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',Tables:'M4 3v7a3 3 0 0 0 6 0V3M7 3v18M17 21v-8M17 13c-2 0-3-2-3-5s1-5 3-5v10',Rooms:'M3 19V6M3 15h18v4M21 15v-3a3 3 0 0 0-3-3h-7v6M7 12a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3',Kitchen:'M6 14a4 4 0 1 1 1-7.9 5 5 0 0 1 10 0A4 4 0 1 1 18 14v6H6zM6 17h12',Bills:'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',Report:'M4 20V10M10 20V4M16 20v-7M21 20H3',Analytics:'M3 17l6-6 4 4 8-9M15 6h6v6',Inventory:'M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8',Admin:'M4 7h10M18 7h2M4 17h2M10 17h10M16 4.5v5M8 14.5v5',More:'M5 12h.01M12 12h.01M19 12h.01'};
-const NAME={Home:'Home',Tables:'Restaurant',Order:'Order',Rooms:'Bookings',Entry:'New booking',Stay:'Booking',Kitchen:'Kitchen',Bills:'Bills',Report:'Report',Analytics:'Analytics',Inventory:'Stock',Admin:'Admin',More:'More'};
+const IC={Home:'M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',Tables:'M4 3v7a3 3 0 0 0 6 0V3M7 3v18M17 21v-8M17 13c-2 0-3-2-3-5s1-5 3-5v10',Rooms:'M3 19V6M3 15h18v4M21 15v-3a3 3 0 0 0-3-3h-7v6M7 12a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3',Kitchen:'M6 14a4 4 0 1 1 1-7.9 5 5 0 0 1 10 0A4 4 0 1 1 18 14v6H6zM6 17h12',Bills:'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',Online:'M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2',Report:'M4 20V10M10 20V4M16 20v-7M21 20H3',Analytics:'M3 17l6-6 4 4 8-9M15 6h6v6',Inventory:'M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8',Admin:'M4 7h10M18 7h2M4 17h2M10 17h10M16 4.5v5M8 14.5v5',More:'M5 12h.01M12 12h.01M19 12h.01'};
+const NAME={Home:'Home',Tables:'Restaurant',Order:'Order',Rooms:'Bookings',Entry:'New booking',Stay:'Booking',Kitchen:'Kitchen',Bills:'Bills',Online:'Online Orders',Report:'Report',Analytics:'Analytics',Inventory:'Stock',Admin:'Admin',More:'More'};
 const ic=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${k=='More'?3:1.8}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${IC[k]}"/></svg>`;
 const tip=h=>`<p class="tip">${h}</p>`,panel=(h,c)=>`<section class="panel">${h?`<h2>${h}</h2>`:''}${c}</section>`,seg=l=>`<div class="seg">${l.join('')}</div>`;
 const big=(t,a,c='on')=>`<button data-a="${esc(a)}" class="${c}" style="width:100%">${esc(t)}</button>`;
@@ -230,7 +234,7 @@ async function pdfHotel(s){if(!hotelReady())return toast('First add the hotel na
 const hotelPays=()=>S.stays.filter(s=>s.status!='cancel').flatMap(s=>(s.pays||[]).filter(p=>inRange(p.t)));
 const HV={
 Home(){
- const day=t=>new Date(t).toDateString()==new Date().toDateString(),o=S.orders.filter(o=>o.status=='settled'&&day(o.end||o.t)),hp=S.stays.filter(s=>s.status!='cancel').flatMap(s=>(s.pays||[]).filter(p=>day(p.t)));
+ const day=t=>new Date(t).toDateString()==new Date().toDateString(),all=S.orders.filter(o=>o.status=='settled'&&day(o.end||o.t)),o=all.filter(o=>!o.online),on=all.filter(o=>o.online),hp=S.stays.filter(s=>s.status!='cancel').flatMap(s=>(s.pays||[]).filter(p=>day(p.t)));
  const sale=o.reduce((s,x)=>s+total(x),0),ho=hp.reduce((s,p)=>s+p.amt,0),run=S.orders.filter(isOpen),pend=S.orders.filter(o=>o.status=='settled'&&o.pay=='Pending').reduce((s,x)=>s+total(x),0)+S.stays.filter(s=>s.status!='cancel').reduce((a,s)=>a+Math.max(0,due(s)),0);
  const occ=S.rooms.filter(stayIn),bt=S.tables.filter(p=>run.some(o=>o.type=='Table'&&o.place==p)).length,lt=S.stays.filter(s=>s.status=='in'&&late(s)),low=S.stock.filter(isLow);
  const split=(l,k,v)=>table(group(l,k,v));
@@ -238,7 +242,7 @@ Home(){
  <div class="btns">${b('+ New order','seg|Tables',1)}${b('Room service','seg|Room')}${b('+ Room booking','tab|Rooms')}</div>`+
  (lt.length?panel('Needs attention',lt.map(s=>row(`<span class="g"><b>Room ${esc(s.room)}</b> · ${esc(s.name)}</span><span class="pill p2">${late(s)}</span>${b('Open','stay|'+s.id)}`)).join('')):'')+
  (low.length?panel('Low stock',row(low.map(s=>esc(s.name||'No name')+' ('+s.qty+(s.unit?' '+esc(s.unit):'')+')').join(', '))):'')+
- `<div class="two">${panel('Restaurant, today',split(o,x=>x.pay,total))}${panel('Hotel, today',split(hp,p=>p.m,p=>p.amt))}</div>`+panel('App update',updBox());
+ `<div class="two">${panel('Restaurant, today',split(o,x=>x.pay,total))}${panel('Hotel, today',split(hp,p=>p.m,p=>p.amt))}</div>`+(on.length?panel('Online orders, today',table(group(on,x=>x.type,()=>1),v=>v+' order'+(v==1?'':'s'))+row(b('Open online orders','tab|Online'))):'')+panel('App update',updBox());
 },
 Rooms(){
  const st=r=>{const s=stayIn(r);return s?(late(s)?'late':'in'):roomSt(r)||'free'},all=S.rooms.map(r=>[r,st(r)]),n=(...k)=>all.filter(x=>k.includes(x[1])).length;
@@ -269,7 +273,7 @@ Stay(){
  ${live||fo.length?panel('Food bill (Amulya)'.replace('Amulya',esc(S.name)),(f?row(`<span class="g">${f.lines.length?text(f):'On hold: '+(f.hold||[]).length+' item'}</span><b>${rs(f.lines.length?total(f):held(f))}</b>`)+`<div class="btns">${f.lines.length?S.pays.map(p=>b('Make bill, '+p,'fbill|'+s.id+'|'+p,1)).join('')+b('Make bill, Pending','fbill|'+s.id+'|Pending'):''}</div>`:live?tip('No open order.'):'')+fo.map(o=>row(`<span class="g">#${o.no} · ${esc(o.pay)}</span><b>${rs(total(o))}</b>${b('Print','print|'+o.id)}`)).join('')+(live?`<div class="btns">${b('Order food','open|Room|'+s.room)}</div>`:'')):''}</div></div>`+
  panel('',noteBox())+(live?`<div class="btns">${big('Check out','checkout|'+s.id,'dk')}${b('Cancel booking','hcancel|'+s.id)}</div>`:'');
 },
-More(){return `<div class="more">${['Bills','Report','Analytics','Inventory','Admin'].map(k=>`<button data-a="tab|${k}">${ic(k)}${NAME[k]}</button>`).join('')}</div>`}
+More(){return `<div class="more">${['Bills','Online','Report','Analytics','Inventory','Admin'].map(k=>`<button data-a="tab|${k}">${ic(k)}${NAME[k]}</button>`).join('')}</div>`}
 };
 const oldRow=s=>row(`<span class="g"><b>${esc(s.name)}</b> · Room ${esc(s.room)}<br><span class="mut">${invNo(s)} · ${dt(s.inT)} · ${s.kind}</span></span><b>${rs(stotal(s))}</b>${s.status=='cancel'?'<span class="pill p4">Cancelled</span>':due(s)>0?'<span class="pill p1">Pending '+rs(due(s))+'</span>':''}${b('Open','stay|'+s.id)}`);
 function hotelClick(a,x,y){
@@ -346,7 +350,27 @@ function grid(){
  return S.items.filter(i=>q?i.name.toLowerCase().includes(q):cat=='*'||(cat=='★'?i.fav:i.cat==cat&&(!sect||i.sec==sect))).map(i=>sized(i)?szTile(i,cart):`<div class="c ${i.on?'':'off'} ${cart[i.id]?'has':''}"><button class="ph" ${i.on?`data-a="add|${i.id}"`:'disabled'} aria-label="${esc(i.name)}" ${/^data:image\/jpeg;base64,[\w+/=]+$/.test(i.img||'')?`style="background-image:url(${i.img})"`:''}>${i.img?'':esc(i.name.trim().charAt(0).toUpperCase())}<em>${rs(i.price)}</em></button><span class="nm">${esc(i.name)}</span><span class="ct">${i.on?(cart[i.id]?b('−','sub|'+i.id)+`<b>${cart[i.id]}</b>`:'')+b('+','add|'+i.id):''}${cart[i.id]?'':b(i.on?'On':'Off','tog|'+i.id,i.on)}</span></div>`).join('')||row('No items found.')}
 function szTile(i,cart){const l=sizesOf(i),n=k=>cart[i.id+'~'+k]||0;
  return `<div class="c ${i.on?'':'off'} ${l.some(z=>n(z.n))?'has':''}"><button class="ph" ${i.on?`data-a="szhint"`:'disabled'} aria-label="${esc(i.name)}" ${/^data:image\/jpeg;base64,[\w+/=]+$/.test(i.img||'')?`style="background-image:url(${i.img})"`:''}>${i.img?'':esc(i.name.trim().charAt(0).toUpperCase())}</button><span class="nm">${esc(i.name)}</span>${i.on?l.map(z=>`<div class="sz">${n(z.n)?b('−','sub|'+i.id+'~'+z.n):''}<button data-a="${esc('add|'+i.id+'~'+z.n)}" class="${n(z.n)?'on':''}"><span>${n(z.n)?n(z.n)+' × ':''}${esc(z.n)}</span><span>${rs(z.p)}</span></button></div>`).join('')||'<span class="nm mut">Set the rates in Admin</span>':''}<span class="ct">${l.some(z=>n(z.n))?'':b(i.on?'On':'Off','tog|'+i.id,i.on)}</span></div>`}
+let orng='This month',po=null;
+const day=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')},dayT=s=>new Date(s+'T12:00:00').getTime();
+const onlOrders=t=>S.orders.filter(o=>o.online&&o.status=='settled'&&(!t||o.type==t));
+const onlTypes=()=>[...new Set([...S.types.map(t=>t.name).filter(isOnl),...onlOrders().map(o=>o.type),...S.payouts.map(p=>p.type)])];
+const inPo=(o,p)=>o.type==p.type&&day(o.t)>=p.from&&day(o.t)<=p.to,covered=o=>S.payouts.some(p=>inPo(o,p));
+// starts after the last payout, or at the first order that is still unpaid
+const newPo=type=>{const last=S.payouts.filter(p=>p.type==type).map(p=>p.to).sort().pop(),un=onlOrders(type).filter(o=>!covered(o)).map(o=>day(o.t)).sort()[0],now=day(Date.now()),y=day(Date.now()-864e5),from=last?day(dayT(last)+864e5):un||now;return{type,amt:'',got:now,from,to:y>=from?y:from}};
+const poInfo=()=>{const l=po.from&&po.to?onlOrders(po.type).filter(o=>inPo(o,po)):[],v=l.reduce((s,o)=>s+total(o),0);return `${l.length} ${esc(po.type)} order${l.length==1?'':'s'} in these dates, order value ${rs(v)}.`};
 const V={...HV,
+Online(){
+ const T=onlTypes(),R=['Today','This month','Last month','All'],inO=t=>{const d=new Date(t),n=new Date();return orng=='All'||(orng=='Today'?d.toDateString()==n.toDateString():d.getFullYear()*12+d.getMonth()==n.getFullYear()*12+n.getMonth()-(orng=='Last month'?1:0))};
+ if(!T.length)return tip('No online order types. Mark one in Admin > Order types.');
+ if(!po||!T.includes(po.type))po=newPo(T[0]);
+ const val=l=>l.reduce((s,o)=>s+total(o),0),n=l=>l.length+' order'+(l.length==1?'':'s');
+ return seg(R.map(r=>b(r,'orng|'+r,r==orng)))+
+ T.map(t=>{const o=onlOrders(t),a=o.filter(o=>inO(o.t)),p=S.payouts.filter(p=>p.type==t&&inO(dayT(p.got))),w=o.filter(o=>!covered(o));
+  return panel(t,`<div class="stats">${stat('Orders',a.length,a.reduce((s,o)=>s+o.lines.reduce((s,l)=>s+l.q,0),0)+' items')}${stat('Order value',rs(val(a)),'Not money received')}${stat('Payout received',rs(p.reduce((s,p)=>s+p.amt,0)),p.length+' payout'+(p.length==1?'':'s'))}${stat('Waiting for payout',n(w),'Order value '+rs(val(w))+', all days')}</div>`+(a.length?'<h2>Items sent</h2>'+table(group(a.flatMap(o=>o.lines),l=>l.name,l=>l.q),v=>v):''))}).join('')+
+ panel('Add a payout',`<div class="btns">${T.map(t=>b(t,'potype|'+t,t==po.type)).join('')}</div><div class="fm"><label>Amount received ₹<input type="number" min="0" step="any" data-c="po|amt" value="${esc(po.amt)}"></label><label>Received on<input type="date" data-c="po|got" value="${esc(po.got)}"></label><label>For orders from<input type="date" data-c="po|from" value="${esc(po.from)}"></label><label>To<input type="date" data-c="po|to" value="${esc(po.to)}"></label></div><p id="poi" class="mut">${poInfo()}</p><div class="btns">${b('Save payout','posave',1)}</div>`)+
+ panel('Payouts',S.payouts.slice().sort((x,y)=>x.got<y.got?1:-1).map(p=>{const l=onlOrders(p.type).filter(o=>inPo(o,p));return row(`<span class="g"><b>${esc(p.type)} · received ${dt(dayT(p.got))}</b><br><span class="mut">Orders of ${dt(dayT(p.from))} to ${dt(dayT(p.to))}: ${n(l)}, order value ${rs(val(l))}</span></span><b>${rs(p.amt)}</b>${b('Remove','podel|'+p.id)}`)}).join('')||tip('No payouts added yet.'))+
+ tip('Order value uses the amount you typed, or your menu rate if you left it empty. The payout is what the company really paid you.');
+},
 Tables(){
  const at=(type,p)=>S.orders.find(o=>isOpen(o)&&o.type==type&&o.place==p);
  const tile=(type,p,sub)=>{const o=at(type,p);return `<button class="t ${o?(o.billed?'bill':o.lines.length?'run':'hold'):''}" data-a="${esc('open|'+type+'|'+p)}"><b>${esc(p)}</b><small>${o?(o.billed?'Bill printed':o.lines.length?'Occupied':'On hold')+'<br>'+rs(o.lines.length?total(o):held(o))+' · '+mins(o.t)+' min':sub||'Vacant'}</small></button>`};
@@ -368,20 +392,22 @@ Order(){
  const n=L.reduce((s,l)=>s+l.q,0);
  if(cur.edit&&!o)return row('Bill not found.');
  if(cur.edit)side=`<h2>Editing bill #${o.no} · ${name}</h2>`;
+ const onl=isOnl(cur.type)&&(!o||o.online||isOpen(o));
  if(L.length)side+=L.map(l=>row(`<span class="g">${l.q} × ${esc(l.name)}${cur.edit?'':`<input data-c="note|${l.id}" value="${esc(notes[ckey()+l.id]||'')}" placeholder="Note: less spicy" aria-label="Note">`}</span><b>${rs(l.q*l.price)}</b>${b('−','sub|'+l.id)}`)).join('')+
-  (cur.edit?row(b('Add to bill','send',true)):row(b('KOT & Hold','send',true).replace('<button','<button style="flex:1;min-height:54px"')+b('Hold without KOT','hold')));
+  (cur.edit?row(b('Add to bill','send',true)):onl&&boss()?'':row(b('KOT & Hold','send',true).replace('<button','<button style="flex:1;min-height:54px"')+(onl?'':b('Hold without KOT','hold'))));
  const mine=boss();
- const quickT=!tableLike(cur.type),cx=o||chg[ckey()]||{},cf=(k,l)=>row(`<span class="g">${l} ₹</span>${inp(cx[k]||0,k,'number',l)}`),charges=mine?(quickT?'':cf('cabin','Cabin charge'))+cf('pack','Packaging charge')+(quickT?cf('del','Delivery charge'):''):'';
- if(!(o&&o.lines.length)&&quickT&&L.length){const z={gst:+S.gst||0,...cx,lines:L};side+=(mine?discRow(cx):'')+charges+row(`<span class="g">Items ${rs(sub(z))}${less(z)?'<br>Discount −'+rs(less(z)):''}${extra(z)?'<br>Charges '+rs(extra(z)):''}${z.gst?'<br>GST '+z.gst+'%':''}</span><b style="font-size:1.4rem">${rs(total(z))}</b>`)}
+ const quickT=!tableLike(cur.type),cx=o||chg[ckey()]||{},cf=(k,l)=>row(`<span class="g">${l} ₹</span>${inp(cx[k]||0,k,'number',l)}`),charges=mine&&!onl?(quickT?'':cf('cabin','Cabin charge'))+cf('pack','Packaging charge')+(quickT?cf('del','Delivery charge'):''):'';
+ if(!(o&&o.lines.length)&&quickT&&L.length){const z={gst:+S.gst||0,...cx,lines:L};side+=(mine&&!onl?discRow(cx):'')+charges+row(`<span class="g">Items ${rs(sub(z))}${less(z)?'<br>Discount −'+rs(less(z)):''}${extra(z)?'<br>Charges '+rs(extra(z)):''}${z.gst?'<br>GST '+z.gst+'%':''}</span><b style="font-size:1.4rem">${rs(total(z))}</b>`)}
  if(o&&o.lines.length){
   side+=(cur.edit?'':'<h2>In the bill</h2>'+((o.nk||[]).length?row(`<span class="g">No KOT sent for: ${o.nk.map(l=>l.q+' × '+esc(l.name)).join(', ')}</span>${b('Send KOT now','kotnow')}`):''))+o.lines.map((l,i)=>row(`<span class="g">${l.q} × ${esc(l.name)}</span><b>${rs(l.q*l.price)}</b>${mine?b('Remove 1','void|'+i):''}`)).join('')+
-  (mine?discRow(o)+
+  (mine&&!onl?discRow(o)+
   (+o.svc?row(`<span class="g">Service charge % (old)</span>${inp(o.svc||0,'svc','number','Service charge')}`):'')+charges:'')+
   row(`<span class="g">Customer name / phone</span><span class="g">${inp(o.cust||'','cust','text','Optional')}</span>`)+
   row(`<span class="g">Subtotal ${rs(sub(o))}${less(o)?'<br>Discount −'+rs(less(o)):''}${svc(o)?'<br>Service charge '+rs(svc(o)):''}${+o.cabin?'<br>Cabin charge '+rs(o.cabin):''}${+o.pack?'<br>Packaging charge '+rs(o.pack):''}${+o.del?'<br>Delivery charge '+rs(o.del):''}${+o.gst?'<br>GST '+o.gst+'% '+rs(net(o)*o.gst/100):''}</span><b style="font-size:1.4rem">Total ${rs(total(o))}</b>`)}
- if(cur.edit)return `<div class="cols"><div>${menu}</div><div id="side">${side}${row(b('Done editing','editdone',true)+b('Bill print','print|'+o.id))}${row('Payment'+[...S.pays,'Pending'].map(p=>b(p,'paid|'+o.id+'|'+p,o.pay==p)).join(''))}</div></div>`;
+ if(cur.edit)return `<div class="cols"><div>${menu}</div><div id="side">${side}${row(b('Done editing','editdone',true)+(onl?'':b('Bill print','print|'+o.id)))}${onl?amtRow(o):row('Payment'+[...S.pays,'Pending'].map(p=>b(p,'paid|'+o.id+'|'+p,o.pay==p)).join(''))}</div></div>`;
  const quick=!tableLike(cur.type),sent=o&&o.lines.length;
- if(L.length&&!quick)side+=tip(sent?'Add the new items with KOT & Hold or Hold without KOT, then close the bill.':'KOT & Hold prints the KOT. Hold without KOT adds the items to the bill without printing one. The '+cur.type.toLowerCase()+' stays occupied until you take payment.');
+ if(onl&&(sent||L.length))side+=mine?amtRow(cx)+row(b(L.length?'Send KOT':'Order done','onsend',true).replace('<button','<button style="flex:1;min-height:54px"'))+tip('No bill is printed. The order goes to Online Orders and is not added to Cash or UPI.'):'';
+ else if(L.length&&!quick)side+=tip(sent?'Add the new items with KOT & Hold or Hold without KOT, then close the bill.':'KOT & Hold prints the KOT. Hold without KOT adds the items to the bill without printing one. The '+cur.type.toLowerCase()+' stays occupied until you take payment.');
  else if(!mine&&sent)side+=row(b('Print bill','print',true))+tip('Payment and bill changes are done at the counter.');
  else if(sent||(mine&&L.length))side+='<h2>Payment</h2><div class="btns" style="margin-top:4px">'+[...S.pays,'Pending'].map(p=>b(p,'pm|'+p,payM==p)).join('')+'</div>'+`<div class="btns"><button data-a="makebill" class="${payM?'on':''}" style="width:100%;min-height:54px">${payM?'Make bill · '+esc(payM):'Choose payment to make the bill'}</button></div>`+tip('The bill closes and the '+(quick?'order':cur.type.toLowerCase())+' becomes free. Pending bills stay in Bills until paid.');
  side+=noteBox();
@@ -395,7 +421,7 @@ Kitchen(){
  .map(({o,k,i})=>row(`<span class="g"><b>${where(o)} · KOT ${o.no}-${i+1}</b> · ${mins(k.t)} min<br>${k.lines.map(l=>l.q+'× '+esc(l.name)+(l.note?' ('+esc(l.note)+')':'')).join('<br>')}</span>${b('Print KOT','kot|'+o.id+'|'+i)+b('Ready','ready|'+o.id+'|'+i,true)}`)).join('')||row('No pending KOTs.');
 },
 Bills(){
- const one=o=>row(`<span class="g"><b>#${o.no} · ${where(o)}</b> ${new Date(o.t).toLocaleString('en-IN')}<br>${text(o)}<br><b>${rs(total(o))}</b> · ${o.status=='cancel'?'Cancelled':esc(o.pay)}${o.cust?' · '+esc(o.cust):''}${o.edits?'<br>Edited '+o.edits.length+' time(s). Was '+rs(o.edits[0].was)+'.':''}</span>${o.status=='cancel'?'':(o.pay=='Pending'?S.pays.map(p=>b(p+' received','paid|'+o.id+'|'+p)).join(''):'')+b('Edit','edit|'+o.id)+b('Print','print|'+o.id)+b('Cancel','cancel|'+o.id)}`);
+ const one=o=>row(`<span class="g"><b>#${o.no} · ${where(o)}</b> ${new Date(o.t).toLocaleString('en-IN')}<br>${text(o)}<br><b>${rs(total(o))}</b> · ${o.status=='cancel'?'Cancelled':(o.online?(covered(o)?'Payout received':'Waiting for payout'):esc(o.pay))}${o.cust?' · '+esc(o.cust):''}${o.edits?'<br>Edited '+o.edits.length+' time(s). Was '+rs(o.edits[0].was)+'.':''}</span>${o.status=='cancel'?'':(o.pay=='Pending'?S.pays.map(p=>b(p+' received','paid|'+o.id+'|'+p)).join(''):'')+b('Edit','edit|'+o.id)+(o.online?'':b('Print','print|'+o.id))+b('Cancel','cancel|'+o.id)}`);
  const all=S.orders.filter(o=>!isOpen(o)).reverse(),p=all.filter(o=>o.pay=='Pending'&&o.status!='cancel');
  const ok=o=>span=='All'||(span=='Today'?new Date(o.end||o.t).toDateString()==new Date().toDateString():Date.now()-(o.end||o.t)<36e5);
  return '<h2>Pending Payment: '+rs(p.reduce((s,o)=>s+total(o),0))+'</h2>'+p.map(one).join('')+S.stays.filter(s=>s.status!='cancel'&&due(s)>0).map(oldRow).join('')+'<h2>Closed bills</h2>'+seg(['60 min','Today','All'].map(x=>b(x=='60 min'?'Last 60 minutes':x,'span|'+x,x==span)))+(all.filter(o=>!p.includes(o)&&ok(o)).slice(0,150).map(one).join('')||row('No bills in this period.'));
@@ -412,7 +438,7 @@ Admin(){
  P['Auto stock']=rulesPage();
  P['Categories']=S.cats.map((c,i)=>row(`<span class="g">${inp(c,'catname|'+i,'text','Category')}</span>${b('Remove','delcat|'+i)}`)).join('')+row(`<span class="g"><input id="nc" placeholder="Category name"></span>${b('Add','newcat')}`);
  P['Payment']=row('These buttons appear when closing a bill. Pending is always available.')+S.pays.map((p,i)=>row(`<span class="g">${esc(p)}</span>${S.pays.length>1?b('Remove','delpay|'+i):''}`)).join('')+row(`<span class="g"><input id="np" placeholder="e.g. PhonePe, Google Pay, Card" aria-label="New payment method"></span>${b('Add','newpay')}`);
- P['Order types']=row('Enter the commission % next to each name')+S.types.map((t,i)=>row(`<span class="g">${esc(t.name)}</span>${inp(t.com,'com|'+i,'number','Commission %')}`)).join('')+row(`<span class="g"><input id="nt" placeholder="New order type"></span>${b('Add','newtype')}`);
+ P['Order types']=row('Enter the commission % next to each name')+S.types.map((t,i)=>row(`<span class="g">${esc(t.name)}</span>${tableLike(t.name)?'':b('Paid later by payout','onl|'+i,isOnl(t.name))}${inp(t.com,'com|'+i,'number','Commission %')}`)).join('')+row(`<span class="g"><input id="nt" placeholder="New order type"></span>${b('Add','newtype')}`);
  P['Tables and rooms']=row('Separate numbers with commas')+row('Tables'+inp(S.tables.join(', '),'list|tables'))+row('Rooms'+inp(S.rooms.join(', '),'list|rooms'));
  P['Restaurant and backup']=row('Name on bill'+inp(S.name||'Amulya','name'))+row('Address'+inp(S.address||'','conf|address'))+row('GSTIN (if any)'+inp(S.gstin||'','conf|gstin'))+row('GST %'+inp(S.gst||0,'conf|gst','number','GST'))+row(b('Download backup','backup')+'<label>Restore backup <input type="file" accept=".json" data-c="restore"></label>');
  const hf=(l,k,ph='')=>`<label>${l}<input data-c="hotel|${k}" value="${esc(S.hotel[k]||'')}" placeholder="${ph}"></label>`,bi=(k,l)=>`${pic(k)?`<img class="br" src="${pic(k)}" alt="${l}">`:''}<label class="f">Upload ${l.toLowerCase()}<input type="file" accept="image/*" data-c="brand|${k}"></label>${pic(k)?b('Remove','delbrand|'+k):''}`;
@@ -434,20 +460,20 @@ Inventory(){
  `<div class="cats" style="flex-wrap:wrap">${[['','All '+S.stock.length],['low','Low stock '+n],...gs.map(g=>[g,g])].map(([k,l])=>b(l,'sgr|'+k,k==sgr)).join('')}</div><input id="sq" value="${esc(sq)}" placeholder="Search stock" aria-label="Search stock"><div id="sl">${stockList()}</div>`+row(b('+ New stock item','newstock'));
 },
 Report(){
- const o=live(),sum=f=>o.filter(f).reduce((s,x)=>s+total(x),0);
+ const all=live(),o=all.filter(o=>!o.online),on=all.filter(o=>o.online),pd=S.payouts.filter(p=>inRange(dayT(p.got))),sum=f=>o.filter(f).reduce((s,x)=>s+total(x),0);
  const hp=hotelPays(),hs=S.stays.filter(s=>s.status!='cancel'&&inRange(s.t));
- return ranges()+`<div class="stats">${stat('Total Sale',rs(sum(()=>true)+hp.reduce((s,p)=>s+p.amt,0)),'Restaurant and hotel','','hero')}${stat('Restaurant',rs(sum(()=>true)),o.length+' bill')}${stat('Hotel',rs(hp.reduce((s,p)=>s+p.amt,0)),hs.length+' booking')}</div>`+panel('Hotel',table(group(hp,p=>p.m,p=>p.amt))+row(`<span class="g">Hotel GST</span><b>${rs(hs.reduce((a,s)=>a+2*tax(s),0))}</b>`)+table(group(hs,s=>s.via,()=>1),v=>v+' booking'))+'<h2>Restaurant</h2>'+table([['Total Sale',sum(()=>true)],...[...new Set([...S.pays,...o.map(x=>x.pay)])].filter(p=>p&&p!='Pending').map(p=>[p,sum(x=>x.pay==p)]),['Pending',sum(x=>x.pay=='Pending')]])+row(`<span class="g">Orders</span><b>${o.length}</b>`)+'<h2>By order type</h2>'+table(group(o,x=>x.type,total));
+ return ranges()+`<div class="stats">${stat('Total Sale',rs(sum(()=>true)+hp.reduce((s,p)=>s+p.amt,0)),'Restaurant and hotel','','hero')}${stat('Restaurant',rs(sum(()=>true)),o.length+' bill')}${stat('Hotel',rs(hp.reduce((s,p)=>s+p.amt,0)),hs.length+' booking')}</div>`+panel('Hotel',table(group(hp,p=>p.m,p=>p.amt))+row(`<span class="g">Hotel GST</span><b>${rs(hs.reduce((a,s)=>a+2*tax(s),0))}</b>`)+table(group(hs,s=>s.via,()=>1),v=>v+' booking'))+'<h2>Restaurant</h2>'+table([['Total Sale',sum(()=>true)],...[...new Set([...S.pays,...o.map(x=>x.pay)])].filter(p=>p&&p!='Pending').map(p=>[p,sum(x=>x.pay==p)]),['Pending',sum(x=>x.pay=='Pending')]])+row(`<span class="g">Orders</span><b>${o.length}</b>`)+'<h2>By order type</h2>'+table(group(o,x=>x.type,total))+(on.length||pd.length?panel('Online orders (not in Total Sale)',table(group(on,x=>x.type+' orders',()=>1),v=>v)+table(group(on,x=>x.type+' order value',total))+table(group(pd,p=>p.type+' payout received',p=>p.amt))+table([['Total Sale + payouts',sum(()=>true)+hp.reduce((s,p)=>s+p.amt,0)+pd.reduce((s,p)=>s+p.amt,0)]])+row(b('Open online orders','tab|Online'))):'');
 },
 Analytics(){
- const o=live(),L=o.flatMap(x=>x.lines),sale=o.reduce((s,x)=>s+total(x),0);
+ const all=live(),o=all.filter(o=>!o.online),L=all.flatMap(x=>x.lines),pay=S.payouts.filter(p=>inRange(dayT(p.got))).reduce((s,p)=>s+p.amt,0),sale=o.reduce((s,x)=>s+total(x),0);
  const com=o.reduce((s,x)=>s+total(x)*(x.com||0)/100,0),cost=L.reduce((s,l)=>s+l.q*l.cost,0),waste=S.waste.filter(w=>inRange(w.t)).reduce((s,w)=>s+w.amt,0);
  const q=group(L,l=>l.name,l=>l.q),sold=new Set(L.map(l=>String(l.id).split('~')[0])),none=S.items.filter(i=>!sold.has(i.id));
  const miss=L.some(l=>!l.cost);
- return ranges()+table([['Sale',sale],['GST (payable)',o.reduce((s,x)=>s+total(x)-net(x),0)],['Discount given',o.reduce((s,x)=>s+less(x),0)],['Item cost',cost],['Commission',com],['Wastage',waste],[o.reduce((s,x)=>s+net(x),0)-cost-com-waste<0?'Loss':'Estimated profit',o.reduce((s,x)=>s+net(x),0)-cost-com-waste]])+
- (miss?row('Some items have cost 0, so profit may look higher than it is.'):'')+
+ return ranges()+table([['Sale',sale],['Online payouts received',pay],['GST (payable)',o.reduce((s,x)=>s+total(x)-net(x),0)],['Discount given',o.reduce((s,x)=>s+less(x),0)],['Item cost',cost],['Commission',com],['Wastage',waste],[o.reduce((s,x)=>s+net(x),0)+pay-cost-com-waste<0?'Loss':'Estimated profit',o.reduce((s,x)=>s+net(x),0)+pay-cost-com-waste]])+
+ (all.some(o=>o.online)?row('Online orders add their item cost now, and their money when you enter the payout.'):'')+(miss?row('Some items have cost 0, so profit may look higher than it is.'):'')+
  '<h2>Best sellers</h2>'+table(q.slice(0,5),v=>v+' sold')+'<h2>Slow sellers</h2>'+table(q.slice(5).slice(-5),v=>v+' sold')+
  '<h2>Sales by category</h2>'+table(group(L,l=>l.cat,l=>l.q*l.price))+
- '<h2>Busy hours (orders)</h2>'+table(group(o,x=>new Date(x.t).getHours()+':00',()=>1),v=>v)+
+ '<h2>Busy hours (orders)</h2>'+table(group(all,x=>new Date(x.t).getHours()+':00',()=>1),v=>v)+
  `<h2>Not sold (${none.length})</h2>`+row(none.map(i=>esc(i.name)).join(', ')||'Everything sold');
 }};
 // The payment is chosen first; the bill is then shown, printed and closed in one go
@@ -461,7 +487,7 @@ async function closeBill(id,m){
  if(go==1){const [t,h]=parts(z);printOut(t,h,true)}else toast('Bill #'+z.no+' saved, '+m+'.',1)}
 const mark=o=>{const e=o.edits||(o.edits=[]);if(!e.length||Date.now()-e[e.length-1].t>6e5)e.push({t:Date.now(),was:total(o)})};
 const live=()=>S.orders.filter(o=>o.status=='settled'&&inRange(o.t));
-const ranges=()=>seg(['Today','7 days','30 days','All'].map(r=>b(r,'range|'+r,r==range)));
+const ranges=()=>seg(['Today','7 days','30 days','This month','Last month','All'].map(r=>b(r,'range|'+r,r==range)));
 const lines=()=>!cur?[]:Object.entries(cartNow()).map(([id,q])=>{const i=pick(id);return i&&i.on&&q>0?{id,name:i.name,cat:i.cat,price:i.price,cost:i.cost,q,note:notes[ckey()+id]||''}:null}).filter(Boolean);
 const slip=(o,k)=>printOut(...parts(o,k));
 function parts(o,k){
@@ -503,7 +529,7 @@ document.addEventListener('submit',async e=>{e.preventDefault();const g=e.target
 // Admin locks itself again as soon as it is left, once its changes are saved
 function shutAdmin(){if(!T)return;const t=T;save().finally(()=>{if(tab!='Admin'&&T==t){api('lock',{}).catch(()=>{});T=''}})}
 function draw(){
- const act={Order:'Tables',Entry:'Rooms',Stay:'Rooms'}[tab]||tab,sub=['Bills','Report','Analytics','Inventory','Admin'];
+ const act={Order:'Tables',Entry:'Rooms',Stay:'Rooms'}[tab]||tab,sub=['Bills','Online','Report','Analytics','Inventory','Admin'];
  $('nav').innerHTML='<div class="logo">Amulya<i> OS</i></div>'+(boss()?['Home','Tables','Rooms','Kitchen',...sub,'More']:['Tables','Kitchen']).map(k=>`<button data-a="tab|${k}" class="${k==act||(k=='More'&&sub.includes(act))?'on':''} ${k=='More'?'m':sub.includes(k)?'d':''}">${ic(k)}<span>${NAME[k]}</span></button>`).join('');
  $('ttl').textContent=tab=='Home'?({0:'Good morning',1:'Good afternoon',2:'Good evening'}[new Date().getHours()<12?0:new Date().getHours()<17?1:2]):NAME[tab];
  const keep=[...document.querySelectorAll('#side,.cats,#nav')].map(e=>[e.id?'#'+e.id:'.cats',e.id?0:[...document.querySelectorAll('.cats')].indexOf(e),e.scrollTop,e.scrollLeft]);
@@ -512,7 +538,7 @@ function draw(){
 }
 document.addEventListener('click',e=>{
  const el=e.target.closest('[data-a]');if(!el||!ready)return;
- if(/^(cancel|szdel|delcat|delitem|delstock|delpay|hcancel|checkout|delbrand|ntdel)\||^(newkey|nopass)$/.test(el.dataset.a)&&armed!=el.dataset.a){armed=el.dataset.a;el.textContent='Sure? Tap again';return}
+ if(/^(cancel|szdel|delcat|delitem|delstock|delpay|podel|hcancel|checkout|delbrand|ntdel)\||^(newkey|nopass)$/.test(el.dataset.a)&&armed!=el.dataset.a){armed=el.dataset.a;el.textContent='Sure? Tap again';return}
  armed='';if(el.dataset.a=='jump')return $('side').scrollIntoView();
  const [a,x,y]=el.dataset.a.split('|');
  if(noteClick(a,x)||hotelClick(a,x,y))return;
@@ -549,6 +575,12 @@ document.addEventListener('click',e=>{
  if(a=='pm'){payM=x;draw();return}
  if(a=='makebill'&&cur){if(!payM)return toast('Choose Cash, UPI or Pending first.');const fresh=lines().length,o=commit(),m=payM;if(!o||!o.lines.length)return toast('Choose items first.');if(o.hold&&o.hold.length)return toast('Send or remove the items on hold first.');draw();(fresh?thenPrint(o.id,o.kots.length-1):Promise.resolve()).then(()=>closeBill(o.id,m));return}
  if(a=='send'&&cur){if(!lines().length)return;const o=commit();if(cur.edit){draw();save();return}cur=null;sg=o.type=='Table'?'Tables':o.type=='Room'?'Room':'Parcel';tab='Tables';scrollTo(0,0);draw();thenPrint(o.id,o.kots.length-1);return}
+ if(a=='onsend'&&cur){const fresh=lines().length,o=commit();if(!o||!o.lines.length)return;Object.assign(o,{online:1,gst:0,disc:0,pay:o.type,status:'settled',end:Date.now()});delete o.nk;cur=null;sg='Parcel';tab='Tables';scrollTo(0,0);draw();if(fresh)thenPrint(o.id,o.kots.length-1);else save();return}
+ if(a=='orng'){orng=x;draw();return}
+ if(a=='potype'){po=newPo(x);draw();return}
+ if(a=='podel'){S.payouts=S.payouts.filter(p=>p.id!=x);po=null}
+ if(a=='posave'){const m=+po.amt;if(!(m>0))return toast('Enter the amount received.');if(!po.got||!po.from||!po.to||po.from>po.to)return toast('Check the dates.');if(po.ask!=po.type+po.from+po.to&&S.payouts.some(p=>p.type==po.type&&p.from<=po.to&&p.to>=po.from)){po.ask=po.type+po.from+po.to;return toast('A payout for some of these dates is already saved. Press Save again to add this one too.')}S.payouts.push({id:uid(),type:po.type,amt:m,got:po.got,from:po.from,to:po.to});po=null;toast('Payout saved.',1)}
+ if(a=='onl'){const t=S.types[x];t.online=!isOnl(t.name)}
  if(a=='hold'&&cur){if(!lines().length)return;const o=commit(true);cur=null;sg=o.type=='Table'?'Tables':o.type=='Room'?'Room':'Parcel';tab='Tables';scrollTo(0,0);toast('Added to the bill. No KOT was printed.',1)}
  if(a=='cat'){cat=x;find='';sect='';szo=''}
  if(a=='sect')sect=x;
@@ -602,12 +634,14 @@ document.addEventListener('click',e=>{
 });
 // redraws a moment later, so the next box being tapped is not replaced under the finger
 const calm=()=>{dirty=true;setTimeout(()=>{if(!dirty)return;const e=document.activeElement,c=e&&e.tagName=='INPUT'&&e.dataset.c;
- if(tab!='Order'||!/^(cabin|pack|del|disc|svc|cust)$/.test(c||'')||e.value!=e.defaultValue)return redraw();
+ if(tab!='Order'||!/^(amt|cabin|pack|del|disc|svc|cust)$/.test(c||'')||e.value!=e.defaultValue)return redraw();
  dirty=false;draw();const n=$('side')&&$('side').querySelector(`[data-c="${c}"]`);if(n){n.focus();if(n.type=='number')n.select()}},300)};
+const poIn=(c,v)=>{if(!po)return;po[c.slice(3)]=v;if($('poi'))$('poi').innerHTML=poInfo()};
 const bkIn=(c,v)=>{if(!bk)return;const [k,x,f]=c.split('|');if(k=='bg'){if(bk.g[x])bk.g[x][f]=v}else if(x in bk.pm){bk.pm[x]=v;bkSync()}};
 document.addEventListener('change',e=>{
  const el=e.target,c=el.dataset.c;if(!c)return;
  if(c.startsWith('bk|')){if(!bk)return;const k=c.slice(3);if(k=='inT'){const t=+new Date(el.value);if(t)bk.inT=t}else bk[k]=el.value;if($('bktot'))bkSync();return}
+ if(c.startsWith('po|')){poIn(c,el.value);return}
  if(c.startsWith('bp|')||c.startsWith('bg|')){bkIn(c,el.value);return}
  const [a,x,f]=c.split('|'),val=el.type=='number'?Math.max(0,+el.value||0):el.value;
  if(a=='restore'){el.files[0].text().then(t=>{const d=JSON.parse(t);if(!d.items||!d.orders)throw 0;if(!ready)throw 0;S={...S,...d};carts={};cat='*';raw=true;save();draw();toast('Backup restored.',1)}).catch(()=>toast('This is not a valid backup file.'));return}
@@ -621,7 +655,7 @@ document.addEventListener('change',e=>{
  if(a=='note'){notes[ckey()+x]=val;return}
  if(a=='photo'){const f=el.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const c=document.createElement('canvas'),k=Math.max(280/im.width,210/im.height);c.width=280;c.height=210;c.getContext('2d').drawImage(im,(280-im.width*k)/2,(210-im.height*k)/2,im.width*k,im.height*k);URL.revokeObjectURL(u);const i=S.items.find(i=>i.id==x);if(i){i.img=c.toDataURL('image/jpeg',.72);save();draw()}};im.onerror=()=>toast('Could not open this photo. Choose a JPG or PNG.');im.src=u;return}
  if(a=='disc'||a=='cust'||a=='svc'){const t=ticket();if(t){if(cur.edit)mark(t);t[a]=val;save()}else if(a=='disc'&&cur){const k=ckey();chg[k]={...chg[k],disc:val}}calm();return}
- if(a=='cabin'||a=='pack'||a=='del'){const t=ticket();if(t){if(cur.edit)mark(t);t[a]=val;save()}else{const k=ckey();chg[k]={...chg[k],[a]:val}}calm();return}
+ if(a=='amt'||a=='cabin'||a=='pack'||a=='del'){const t=ticket();if(t){if(cur.edit)mark(t);t[a]=val;save()}else{const k=ckey();chg[k]={...chg[k],[a]:val}}calm();return}
  if(a=='z'){const i=S.items.find(i=>i.id==x),[j,k]=f.split('.'),z=i&&(i.sizes||[])[j];if(!z)return;if(k=='n'){const n=val.replace(/[|~]/g,'').trim();if(!n||i.sizes.some(q=>q!=z&&q.n==n)){toast('Use a different size name.');draw();return}z.n=n}else z[k]=val;save();return}
  if(a=='isec'){const i=S.items.find(i=>i.id==x);i.sec=val.replace(/\|/g,'').trim();save();calm();return}
  if(a=='ru'){const r=S.rules.find(r=>r.id==x);if(!r)return;if(f=='on'){const [on,...k]=val.split(':');r.on=on;r.k=k.join(':');if(on=='order'){r.z='';r.w=r.w||'parcel'}}else r[f]=val;save();calm();return}
@@ -632,7 +666,7 @@ document.addEventListener('change',e=>{
  if(a=='list')S[x]=[...new Set(val.split(/[,|]/).map(s=>s.trim()).filter(Boolean))];
  save();
 });
-document.addEventListener('input',e=>{if(e.target.id=='nt'){nt.text=e.target.value;return}const c=e.target.dataset.c;if(c&&c.startsWith('bk|')&&bk&&e.target.tagName=='INPUT'&&c!='bk|inT'){bk[c.slice(3)]=e.target.value;bkSync();return}if(c&&/^b[pg]\|/.test(c)){bkIn(c,e.target.value);return}if(e.target.id=='rq'){rq=e.target.value;const p=e.target.selectionStart;draw();const n=$('rq');n.focus();n.setSelectionRange(p,p);return}if(e.target.id=='sq'){sq=e.target.value;$('sl').innerHTML=stockList();return}if(e.target.id=='q'){find=e.target.value;$('grid').innerHTML=grid()}});
+document.addEventListener('input',e=>{if(e.target.id=='nt'){nt.text=e.target.value;return}const c=e.target.dataset.c;if(c&&c.startsWith('bk|')&&bk&&e.target.tagName=='INPUT'&&c!='bk|inT'){bk[c.slice(3)]=e.target.value;bkSync();return}if(c&&c.startsWith('po|')){poIn(c,e.target.value);return}if(c&&/^b[pg]\|/.test(c)){bkIn(c,e.target.value);return}if(e.target.id=='rq'){rq=e.target.value;const p=e.target.selectionStart;draw();const n=$('rq');n.focus();n.setSelectionRange(p,p);return}if(e.target.id=='sq'){sq=e.target.value;$('sl').innerHTML=stockList();return}if(e.target.id=='q'){find=e.target.value;$('grid').innerHTML=grid()}});
 setInterval(()=>{if(['Home','Tables','Kitchen','Rooms'].includes(tab))redraw()},30000);
 document.addEventListener('focusout',()=>setTimeout(()=>{if(dirty)redraw()},300));
 draw();start();

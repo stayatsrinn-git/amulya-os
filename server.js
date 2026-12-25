@@ -2,7 +2,7 @@
 const http=require('http'),fs=require('fs'),path=require('path'),os=require('os'),zlib=require('zlib'),crypto=require('crypto');
 const TYPES={'.html':'text/html; charset=utf-8','.woff2':'font/woff2','.png':'image/png'};
 const SITES=['Direct (Walk-in)','Mera Hotel','OYO','Booking.com'],WAS=['Booking.com,Mera Hotel,OYO','Direct,OYO','Direct,OYO,Booking.com,MakeMyTrip,Goibibo,Agoda,Airbnb'];
-const PATH_OK=/^(config|items|orders|stock|waste|stays|rstate|brand|slips)\/[\w-]{1,60}$/;
+const PATH_OK=/^(config|items|orders|stock|waste|stays|rstate|brand|slips|payouts)\/[\w-]{1,60}$/;
 function writeSafe(f,s){const t=f+'.tmp',fd=fs.openSync(t,'w');fs.writeSync(fd,s);fs.fsyncSync(fd);fs.closeSync(fd);fs.renameSync(t,f)}
 function openStore(dir){
  fs.mkdirSync(path.join(dir,'backups'),{recursive:true});
@@ -128,7 +128,7 @@ function staffMay(p,old,v){
 }
 // What a staff phone receives: rooms show only as occupied, never who is staying.
 function forStaff({p,v,r}){
- if(/^(stock|waste|brand)\//.test(p))return null;
+ if(/^(stock|waste|brand|payouts)\//.test(p))return null;
  if(p=='config/main'&&v){const {hotel,rates,nextInv,...c}=v;return{p,v:{...c,hotel:{},rates:{},nextInv:1},r}}
  if(p.startsWith('stays/'))return v&&v.status=='in'?{p,v:{id:v.id,room:v.room,status:'in',kind:v.kind,inT:v.inT,nights:v.nights,hours:v.hours},r}:{p,v:null,r};
  return{p,v,r};
