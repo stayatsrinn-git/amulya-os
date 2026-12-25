@@ -37,7 +37,7 @@ function openStore(dir){
    gr='chilli potato, paneer manchurian, veg manchurian, paneer chilli, chicken chilli, pepper corn, corn chilli, crispy corn, mushroom chilli, chilli baby corn, garlic chicken'+not,sh='shake, milkshake, cold coffee',P='parcel';
   const rules=[['order','','',P,'Carry Bag'],['word','water','','','Water'],['word',cold,'','','Cold Drinks'],
    ['word',nr,'Half',P,'Silver Polythene Small'],['word',nr,'Full',P,'Silver Polythene Large'],['word','noodle, chowmein, -roll, -maggi, -maggie','',P,'Fork'],['word','rice, -roll','',P,'Spoon'],
-   ['word',gr,'Half',P,'Milky Container 350'],['word',gr,'Full',P,'Milky Container 500'],['word',gr,'',P,'Fork'],
+   ['word',gr,'Half',P,by('Milky Container 300')?'Milky Container 300':'Milky Container 350'],['word',gr,'Full',P,'Milky Container 500'],['word',gr,'',P,'Fork'],
    ['word','burger','','','Burger Base'],['word','burger','',P,'Burger Box'],['word','burger','',P,'Ketchup Sachet'],
    ['word','sandwich','',P,'Sandwich Box'],['word','sandwich','',P,'Ketchup Sachet'],
    ['word','pasta','',P,'Milky Container 500'],['word','pasta','',P,'Fork'],
@@ -63,7 +63,8 @@ function openStore(dir){
   const rules=(docs.get('config/main')||{v:{}}).v.rules||[],parcel=v.type!='Table'&&v.type!='Room';
   for(const r of rules){const q=+r.q||0;if(!r.s||!(q>0)||(r.w=='parcel'&&!parcel)||(r.w=='dine'&&parcel))continue;
    if(r.on=='order'){u[r.s]=(u[r.s]||0)+q;continue}
-   for(const l of v.lines){const [id,z='']=String(l.id).split('~');if(r.z&&r.z!=z&&!(r.z=='Full'&&!z))continue; // an item without sizes counts as Full
+   for(const l of v.lines){const [id,z='']=String(l.id).split('~');const n=z=='Half'||z=='Full'?0:+(/^\d+$/.test(z)?z:(String(l.name).match(/(\d+)\s*(?:pcs?|pieces?)\b/i)||[])[1]||0),half=n?(n<=8?'Half':'Full'):z||'Full';
+    if(r.z&&r.z!=z&&r.z!=half)continue; // up to 8 pieces counts as Half, more as Full, and an item without sizes as Full
     const it=(docs.get('items/'+id)||{v:{}}).v,cat=l.cat||it.cat;
     const hit=r.on=='cat'?cat==r.k:r.on=='sec'?cat+'~'+(it.sec||'')==r.k:r.on=='item'?id==r.k:r.on=='word'?words(r.k,l.name):false;
     if(hit)u[r.s]=(u[r.s]||0)+q*(+l.q||0)}}
