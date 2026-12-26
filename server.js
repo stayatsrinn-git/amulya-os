@@ -117,8 +117,13 @@ function editMay(p,old,v){
  if(p.startsWith('stays/')){const a=old.pays||[],b=v.pays||[];
   return(old.status=='in'||old.status==v.status)&&STAY.every(k=>JSON.stringify(old[k])==JSON.stringify(v[k]))&&JSON.stringify(a)==JSON.stringify(b.slice(0,a.length))}
  if(old.status=='open'){const a=lineCount(old),b=lineCount(v);return Object.keys(a).every(k=>b[k]>=a[k])}
- const f=o=>JSON.stringify({...o,pay:0,used:0,kots:(o.kots||[]).map(k=>({...k,done:0}))}).replace(',"used":0','');
- return f(old)==f(v)&&(old.pay==v.pay||old.pay=='Pending');
+ const f=o=>JSON.stringify({...o,pay:0,pays:undefined,used:0,kots:(o.kots||[]).map(k=>({...k,done:0}))}).replace(',"used":0','');
+ // taking pending money is fine: no other part may shrink and the parts must still add up
+ const g=o=>(o.pays||[]).reduce((m,p)=>(m[p.m]=(m[p.m]||0)+(+p.amt||0),m),{}),a=g(old),b=g(v),sum=m=>Object.values(m).reduce((s,n)=>s+n,0);
+ if(f(old)!=f(v))return false;
+ if(old.pay==v.pay&&JSON.stringify(old.pays)==JSON.stringify(v.pays))return true;
+ if(!old.pays)return old.pay=='Pending'&&!v.pays;
+ return a.Pending>0&&!!v.pays&&Math.abs(sum(a)-sum(b))<.01&&Object.keys(a).every(m=>m=='Pending'?(b[m]||0)<=a[m]:b[m]>=a[m]);
 }
 // While Admin is locked: tables can be added and items switched on or off, nothing else in the setup changes.
 function openMay(p,old,v){
@@ -134,7 +139,7 @@ function staffMay(p,old,v){
  if(!p.startsWith('orders/')||!v)return false;
  if(old&&old.status!='open'){ // only "Ready" in the kitchen
   const f=o=>JSON.stringify({...o,kots:(o.kots||[]).map(k=>({...k,done:0}))});return f(old)==f(v)}
- if(v.status!='open')return false;
+ if(v.status!='open'||v.pays)return false;
  const o=old||{lines:[]},n=k=>(k.lines||[]).reduce((m,l)=>(m[l.id+'@'+l.price]=(m[l.id+'@'+l.price]||0)+l.q,m),{}),a=n(o),b=n(v);
  if(Object.keys(a).some(k=>!(b[k]>=a[k])))return false;
  if((v.lines||[]).some(l=>!(l.q>0)||!(l.price>=0)))return false;
