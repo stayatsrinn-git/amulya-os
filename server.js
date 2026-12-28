@@ -224,7 +224,7 @@ async function start({dir,ui,port=4747,host}){
    if(a=='pdf'&&post&&owner){const m=await body(q),b=await api.pdf(String(m.html||''));s.writeHead(200,{'content-type':'application/pdf','cache-control':'no-store'});return s.end(b)}
    if(a=='revcode'&&owner){const c=store.docs.get('config/main').v;if(!rev().key)return send({e:'nahi mila'},404);const js=t=>JSON.stringify(t).replace(/</g,'\\u003c');
     return send({code:fs.readFileSync(path.join(__dirname,'review-script.txt'),'utf8').replace('__KEY__',()=>js(rev().key)).replace('__NAME__',()=>js(c.name||'Amulya'))})}
-   if(a=='revqr'){if(!REV_URL.test(rev().url||''))return send({});const Q=require('qrcode'),t=rev().url;return send({qr:await Q.toDataURL(t,{width:900,margin:2}),svg:await Q.toString(t,{type:'svg',margin:0,errorCorrectionLevel:'L'})})}
+   if(a=='revqr'){if(!REV_URL.test(rev().url||''))return send({});const Q=require('qrcode'),t=rev().url;return send({qr:await Q.toDataURL(t,{width:900,margin:2}),svg:await Q.toString(t,{type:'svg',margin:0,errorCorrectionLevel:'L'}),stand:await Q.toString(t,{type:'svg',margin:0,errorCorrectionLevel:'M'})})}
    if(a=='revcheck'&&post&&owner){await pull();return send({rev:info.rev})}
    if(a=='check'&&post&&owner){send({});return api.check()}
    if(a=='update'&&post&&owner){send({});return api.install()}

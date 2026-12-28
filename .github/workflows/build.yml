@@ -68,6 +68,7 @@ jobs:
       - name: An older copy must bring itself up to date
         shell: pwsh
         run: |
+          Start-Sleep 60 # GitHub takes a moment to serve the new release as the latest
           $new = (Get-Content package.json | ConvertFrom-Json).version
           npm version 0.0.1 --no-git-tag-version
           npx electron-builder --win --x64 --publish never
