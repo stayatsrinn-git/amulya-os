@@ -15,6 +15,11 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npx electron-builder --win --x64 --publish never
+      - name: The review page code must be inside the app
+        shell: pwsh
+        run: |
+          if (Test-Path dist\win-unpacked\resources\app.asar) { $l = npx --yes @electron/asar list dist\win-unpacked\resources\app.asar } else { $l = (Get-ChildItem dist\win-unpacked\resources\app).Name }
+          if (!($l -match 'review-script.txt')) { throw 'review-script.txt missing' }
       - name: Install and open it on real Windows
         shell: pwsh
         run: |

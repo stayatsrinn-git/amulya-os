@@ -2,7 +2,8 @@
 const http=require('http'),fs=require('fs'),path=require('path'),os=require('os'),zlib=require('zlib'),crypto=require('crypto');
 const TYPES={'.html':'text/html; charset=utf-8','.woff2':'font/woff2','.png':'image/png'};
 const SITES=['Direct (Walk-in)','Mera Hotel','OYO','Booking.com'],WAS=['Booking.com,Mera Hotel,OYO','Direct,OYO','Direct,OYO,Booking.com,MakeMyTrip,Goibibo,Agoda,Airbnb'];
-const PATH_OK=/^(config|items|orders|stock|waste|stays|rstate|brand|slips|payouts)\/[\w-]{1,60}$/;
+const REV_URL=/^https:\/\/script\.google\.com\/(a\/macros\/[\w.-]+|macros)\/s\/[\w-]+\/exec$/;
+const PATH_OK=/^(config|items|orders|stock|waste|stays|rstate|brand|slips|payouts|reviews)\/[\w-]{1,60}$/;
 function writeSafe(f,s){const t=f+'.tmp',fd=fs.openSync(t,'w');fs.writeSync(fd,s);fs.fsyncSync(fd);fs.closeSync(fd);fs.renameSync(t,f)}
 function openStore(dir){
  fs.mkdirSync(path.join(dir,'backups'),{recursive:true});
@@ -19,6 +20,7 @@ function openStore(dir){
  // settings added by newer versions
  const cfg=docs.get('config/main');
  if(cfg){const add={hotel:{name:'',address:'',phone:'',email:'',gstin:''},rates:{},via:SITES,nextInv:1,fullId:false};if(cfg.v.via&&WAS.includes(cfg.v.via.join()))docs.set('config/main',{v:{...add,...cfg.v,via:SITES},r:++seq});else if(Object.keys(add).some(k=>!(k in cfg.v)))docs.set('config/main',{v:{...add,...cfg.v},r:++seq})}
+ const c1=docs.get('config/main');if(c1&&!c1.v.rev)docs.set('config/main',{v:{...c1.v,rev:{}},r:++seq});
  // the kitchen's raw material list is added once; items already there are left alone
  const c2=docs.get('config/main');
  if(c2&&!c2.v.stk){const have=new Set([...docs].filter(([p])=>p.startsWith('stock/')).map(([,d])=>String(d.v.name).trim().toLowerCase()));let n=0;
@@ -127,10 +129,12 @@ function editMay(p,old,v){
 }
 // While Admin is locked: tables can be added and items switched on or off, nothing else in the setup changes.
 function openMay(p,old,v){
- const f=(o,k)=>JSON.stringify({...o,[k]:0});
+ const f=(o,k)=>JSON.stringify(Object.entries({...o,[k]:0}).sort((a,b)=>a[0]<b[0]?-1:1));
  if(p.startsWith('config/'))return!!old&&!!v&&f(old,'tables')==f(v,'tables')&&Array.isArray(v.tables)&&old.tables.every(t=>v.tables.includes(t));
  if(p.startsWith('items/'))return!!old&&!!v&&f(old,'on')==f(v,'on');
  if(p.startsWith('brand/'))return false;
+ // a customer's words and stars cannot be changed or removed, only marked as read and answered
+ if(p.startsWith('reviews/')){const g=o=>JSON.stringify([o.id,o.t,o.s,o.r,o.f,o.x,o.n,o.m]);return!!old&&!!v&&g(old)==g(v)}
  return true;
 }
 // Staff phones can take orders, but never lower a bill, take payment or touch closed bills.
@@ -147,8 +151,8 @@ function staffMay(p,old,v){
 }
 // What a staff phone receives: rooms show only as occupied, never who is staying.
 function forStaff({p,v,r}){
- if(/^(stock|waste|brand|payouts)\//.test(p))return null;
- if(p=='config/main'&&v){const {hotel,rates,nextInv,...c}=v;return{p,v:{...c,hotel:{},rates:{},nextInv:1},r}}
+ if(/^(stock|waste|brand|payouts|reviews)\//.test(p))return null;
+ if(p=='config/main'&&v){const {hotel,rates,nextInv,rev,...c}=v;return{p,v:{...c,rev:rev&&rev.url?{url:rev.url,bill:rev.bill}:{},hotel:{},rates:{},nextInv:1},r}}
  if(p.startsWith('stays/'))return v&&v.status=='in'?{p,v:{id:v.id,room:v.room,status:'in',kind:v.kind,inT:v.inT,nights:v.nights,hours:v.hours},r}:{p,v:null,r};
  return{p,v,r};
 }
@@ -162,13 +166,30 @@ async function start({dir,ui,port=4747,host}){
  let set={};try{set=JSON.parse(fs.readFileSync(sf,'utf8'))}catch{}
  set={key:crypto.randomBytes(12).toString('hex'),staff:crypto.randomBytes(12).toString('hex'),printer:'',printerA4:'',preview:true,autoKot:false,paper:80,...set};
  const keep=()=>writeSafe(sf,JSON.stringify(set));keep();
- const pub=()=>({ver:info.ver,upd:info.upd,update:info.update,preview:set.preview,printerA4:set.printerA4,printer:set.printer,autoKot:set.autoKot,paper:set.paper,lock:!!set.pass});
- const info={ver:'',update:'',upd:''};
+ const pub=()=>({ver:info.ver,upd:info.upd,update:info.update,preview:set.preview,printerA4:set.printerA4,printer:set.printer,autoKot:set.autoKot,paper:set.paper,lock:!!set.pass,rev:info.rev});
+ const info={ver:'',update:'',upd:'',rev:''};
  const toks=new Set(),newTok=()=>{const t=crypto.randomBytes(18).toString('hex');toks.add(t);return t};let wrong=0,wait=0;
  const hash=p=>{const s=crypto.randomBytes(16).toString('hex');return s+':'+crypto.scryptSync(p,s,32).toString('hex')};
  const same=(p,h)=>{const [s,x]=String(h||'').split(':');return!!x&&crypto.timingSafeEqual(crypto.scryptSync(String(p||''),s,32),Buffer.from(x,'hex'))};
  const live=new Set(),cast=m=>{const w=m=>'data: '+JSON.stringify(m)+'\n\n',s=w(m),t=m.ch?w({ch:m.ch.map(forStaff).filter(Boolean)}):s;for(const r of live)r.write(r.staff?t:s)};
  const body=q=>new Promise((ok,no)=>{const c=[];let n=0;q.on('data',d=>{n+=d.length;if(n>1e8){no(Error('big'));q.destroy()}else c.push(d)}).on('end',()=>{try{ok(JSON.parse(Buffer.concat(c).toString()))}catch(e){no(e)}}).on('error',no)});
+ // customer reviews wait on the owner's own Google page; they are collected here every minute and then removed there
+ const got=new Set();let pulling=false;
+ const rev=()=>(store.docs.get('config/main')||{v:{}}).v.rev||{};
+ async function pull(){
+  if(pulling)return;const {url,key}=rev(),say=s=>{if(info.rev!=s){info.rev=s;cast({set:pub()})}};if(!key||!REV_URL.test(url||''))return say('');
+  pulling=true;
+  try{
+   const sent=[...got],q=await fetch(url,{method:'POST',body:JSON.stringify({k:key,got:sent}),signal:AbortSignal.timeout(30000)});let j;
+   try{j=JSON.parse(await q.text())}catch{return say('access')}
+   if(j.e||!Array.isArray(j.r))return say(j.e=='key'?'key':'access');
+   sent.forEach(i=>got.delete(i));const cut=(v,n)=>String(v??'').slice(0,n),add=[];
+   for(const r of j.r.slice(0,300)){if(!r||!/^[\w-]{1,40}$/.test(r.id)||sent.includes(r.id))continue;got.add(r.id);const k=[0,1,2].map(i=>{const n=Math.round(+(r.r||[])[i]);return n>=1&&n<=5?n:0}),n=k.filter(Boolean),s=Math.round(n.reduce((a,b)=>a+b,0)/n.length),p='reviews/'+r.id;
+    if(!(s>=1&&s<=5)||store.docs.has(p))continue;add.push({p,r:0,v:{id:r.id,t:+r.t||Date.now(),s,r:k,f:cut(r.f,20),x:cut(r.x,600),n:cut(r.n,60),m:cut(r.m,15).replace(/\D/g,'')}})}
+   if(add.length){const c=store.commit(add);if(c.ok)cast({ch:c.ok});else add.forEach(a=>got.delete(a.v.id))}
+   say('ok');
+  }catch{say('error')}finally{pulling=false}
+ }
  const srv=http.createServer(async(q,s)=>{
   const u=new URL(q.url,'http://x'),send=(o,c=200)=>{s.writeHead(c,{'content-type':'application/json','cache-control':'no-store'});s.end(JSON.stringify(o))};
   try{
@@ -195,12 +216,16 @@ async function start({dir,ui,port=4747,host}){
     if(!p){set.pass='';set.code='';keep();cast({set:pub()});return send({})}
     if(p.length<4)return send({e:'short'},400);
     const code=String(crypto.randomInt(1e7,1e8));set.pass=hash(p);set.code=hash(code);keep();cast({set:pub()});return send({tok:newTok(),code})}
-   if(shut&&['pc','set','newkey'].includes(a))return send({e:'locked'},403);
+   if(shut&&['pc','set','newkey','revcode'].includes(a))return send({e:'locked'},403);
    if(a=='live'){s.writeHead(200,{'content-type':'text/event-stream','cache-control':'no-store'});s.write('data: {"hi":1}\n\n');s.staff=staff;live.add(s);q.on('close',()=>live.delete(s));return}
    if(a=='state'){const j=JSON.stringify({docs:[...store.docs].filter(([p,d])=>owner||p.startsWith('config/')||p.startsWith('stays/')||p.startsWith('rstate/')||p.startsWith('slips/')||p.startsWith('items/')||(p.startsWith('orders/')&&(d.v.status=='open'||(d.v.status!='cancel'&&(d.v.kots||[]).some(k=>!k.done))))).map(([p,d])=>({p,...d})).map(d=>owner?d:forStaff(d)).filter(d=>d&&d.v),set:pub(),role:owner?'owner':'staff'});s.writeHead(200,{'content-type':'application/json','cache-control':'no-store',...(local?{}:{'content-encoding':'gzip'})});return s.end(local?j:zlib.gzipSync(j))}
    if(a=='save'&&post){const r=store.commit(await body(q),staff,shut,owner&&u.searchParams.has('raw'));if(r.locked)return send(r,403);if(r.denied)return send(r,403);if(r.bad)return send(r,400);if(r.conflict)return send(r,409);cast({ch:r.ok});return send(r)}
    if(a=='print'&&post){const m=await body(q);return send(await api.print({title:String(m.title||'Bill').slice(0,60),html:String(m.html||''),a4:!!m.a4&&owner},set))}
    if(a=='pdf'&&post&&owner){const m=await body(q),b=await api.pdf(String(m.html||''));s.writeHead(200,{'content-type':'application/pdf','cache-control':'no-store'});return s.end(b)}
+   if(a=='revcode'&&owner){const c=store.docs.get('config/main').v;if(!rev().key)return send({e:'nahi mila'},404);const js=t=>JSON.stringify(t).replace(/</g,'\\u003c');
+    return send({code:fs.readFileSync(path.join(__dirname,'review-script.txt'),'utf8').replace('__KEY__',()=>js(rev().key)).replace('__NAME__',()=>js(c.name||'Amulya'))})}
+   if(a=='revqr'){if(!REV_URL.test(rev().url||''))return send({});const Q=require('qrcode'),t=rev().url;return send({qr:await Q.toDataURL(t,{width:900,margin:2}),svg:await Q.toString(t,{type:'svg',margin:0,errorCorrectionLevel:'L'})})}
+   if(a=='revcheck'&&post&&owner){await pull();return send({rev:info.rev})}
    if(a=='check'&&post&&owner){send({});return api.check()}
    if(a=='update'&&post&&owner){send({});return api.install()}
    if(a=='pc'){if(!local)return send({remote:true});
@@ -212,9 +237,10 @@ async function start({dir,ui,port=4747,host}){
   }catch(e){if(!s.headersSent)send({e:String(e.message||e)},500);else s.end()}
  });
  srv.keepAliveTimeout=65000;
+ const mail=setInterval(pull,60000);setTimeout(pull,3000);
  const beat=setInterval(()=>{for(const r of live)r.write(': .\n\n')},20000);
  await new Promise((ok,no)=>{let n=0;srv.on('error',e=>{if(e.code=='EADDRINUSE'&&n++<10)srv.listen(port+n,host||'0.0.0.0');else no(e)});srv.on('listening',ok);srv.listen(port,host||'0.0.0.0')});
- const api={staffUrl:()=>`http://127.0.0.1:${srv.address().port}/?k=${set.staff}`,url:()=>`http://127.0.0.1:${srv.address().port}/?k=${set.key}`,settings:()=>set,print:async()=>({ok:false}),pdf:async()=>Buffer.alloc(0),install(){},check(){},updState(s){info.upd=s;cast({set:pub()})},version(v){info.ver=v},updateReady(v){try{store.snap('update-'+String(v).replace(/[^\w.-]/g,''))}catch{}info.update=v;cast({set:pub()})},printers:async()=>[],stop(){clearInterval(beat);srv.close();srv.closeAllConnections();store.close()}};
+ const api={staffUrl:()=>`http://127.0.0.1:${srv.address().port}/?k=${set.staff}`,url:()=>`http://127.0.0.1:${srv.address().port}/?k=${set.key}`,settings:()=>set,print:async()=>({ok:false}),pdf:async()=>Buffer.alloc(0),install(){},check(){},updState(s){info.upd=s;cast({set:pub()})},version(v){info.ver=v},updateReady(v){try{store.snap('update-'+String(v).replace(/[^\w.-]/g,''))}catch{}info.update=v;cast({set:pub()})},printers:async()=>[],stop(){clearInterval(beat);clearInterval(mail);srv.close();srv.closeAllConnections();store.close()}};
  return api;
 }
 module.exports={start,openStore};
