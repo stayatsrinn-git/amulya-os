@@ -15,7 +15,7 @@ function sendReview(d) {
   try {
     var p = PropertiesService.getScriptProperties();
     if (p.getKeys().length >= 250) throw new Error('full');
-    var id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    var id = /^[\w-]{8,40}$/.test(d.id || '') ? d.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     p.setProperty(id, JSON.stringify({ id: id, t: Date.now(), r: r, f: cut(d.f, 20), x: cut(d.x, 600), n: cut(d.n, 60), m: cut(d.m, 15) }));
   } finally { lock.releaseLock(); }
   return true;
@@ -25,11 +25,13 @@ function sendReview(d) {
 function doPost(e) {
   var out = function (o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }, m;
   try { m = JSON.parse(e.postData.contents); } catch (x) { return out({ e: 'bad' }); }
+  // the page that the QR opens sends a customer's review here
+  if (m && m.a === 'review') { try { sendReview(m.d); return out({ ok: 1 }); } catch (x) { return out({ e: 'no' }); } }
   if (!m || m.k !== KEY) return out({ e: 'key' });
   var p = PropertiesService.getScriptProperties();
   (m.got || []).forEach(function (id) { p.deleteProperty(String(id)); });
   var all = p.getProperties();
-  return out({ r: Object.keys(all).map(function (k) { return JSON.parse(all[k]); }) });
+  return out({ v: 2, r: Object.keys(all).map(function (k) { return JSON.parse(all[k]); }) });
 }
 
 var PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>

@@ -3,6 +3,8 @@ const http=require('http'),fs=require('fs'),path=require('path'),os=require('os'
 const TYPES={'.html':'text/html; charset=utf-8','.woff2':'font/woff2','.png':'image/png'};
 const SITES=['Direct (Walk-in)','Mera Hotel','OYO','Booking.com'],WAS=['Booking.com,Mera Hotel,OYO','Direct,OYO','Direct,OYO,Booking.com,MakeMyTrip,Goibibo,Agoda,Airbnb'];
 const REV_URL=/^https:\/\/script\.google\.com\/(a\/macros\/[\w.-]+|macros)\/s\/[\w-]+\/exec$/;
+// The QR opens a plain page (site/r in this repository) and not Google's own, which fails on phones signed in to several Google accounts
+const PAGE='https://stayatsrinn-git.github.io/amulya-os/r/';
 const PATH_OK=/^(config|items|orders|stock|waste|stays|rstate|brand|slips|payouts|reviews)\/[\w-]{1,60}$/;
 function writeSafe(f,s){const t=f+'.tmp',fd=fs.openSync(t,'w');fs.writeSync(fd,s);fs.fsyncSync(fd);fs.closeSync(fd);fs.renameSync(t,f)}
 function openStore(dir){
@@ -166,7 +168,8 @@ async function start({dir,ui,port=4747,host}){
  let set={};try{set=JSON.parse(fs.readFileSync(sf,'utf8'))}catch{}
  set={key:crypto.randomBytes(12).toString('hex'),staff:crypto.randomBytes(12).toString('hex'),printer:'',printerA4:'',preview:true,autoKot:false,paper:80,...set};
  const keep=()=>writeSafe(sf,JSON.stringify(set));keep();
- const pub=()=>({ver:info.ver,upd:info.upd,update:info.update,preview:set.preview,printerA4:set.printerA4,printer:set.printer,autoKot:set.autoKot,paper:set.paper,lock:!!set.pass,rev:info.rev});
+ const rev=()=>(store.docs.get('config/main')||{v:{}}).v.rev||{};
+ const pub=()=>({ver:info.ver,upd:info.upd,update:info.update,preview:set.preview,printerA4:set.printerA4,printer:set.printer,autoKot:set.autoKot,paper:set.paper,lock:!!set.pass,rev:info.rev,revNew:!!set.revNew&&set.revNew==rev().url});
  const info={ver:'',update:'',upd:'',rev:''};
  const toks=new Set(),newTok=()=>{const t=crypto.randomBytes(18).toString('hex');toks.add(t);return t};let wrong=0,wait=0;
  const hash=p=>{const s=crypto.randomBytes(16).toString('hex');return s+':'+crypto.scryptSync(p,s,32).toString('hex')};
@@ -175,7 +178,6 @@ async function start({dir,ui,port=4747,host}){
  const body=q=>new Promise((ok,no)=>{const c=[];let n=0;q.on('data',d=>{n+=d.length;if(n>1e8){no(Error('big'));q.destroy()}else c.push(d)}).on('end',()=>{try{ok(JSON.parse(Buffer.concat(c).toString()))}catch(e){no(e)}}).on('error',no)});
  // customer reviews wait on the owner's own Google page; they are collected here every minute and then removed there
  const got=new Set();let pulling=false;
- const rev=()=>(store.docs.get('config/main')||{v:{}}).v.rev||{};
  async function pull(){
   if(pulling)return;const {url,key}=rev(),say=s=>{if(info.rev!=s){info.rev=s;cast({set:pub()})}};if(!key||!REV_URL.test(url||''))return say('');
   pulling=true;
@@ -184,9 +186,10 @@ async function start({dir,ui,port=4747,host}){
    try{j=JSON.parse(await q.text())}catch{return say('access')}
    if(j.e||!Array.isArray(j.r))return say(j.e=='key'?'key':'access');
    sent.forEach(i=>got.delete(i));const cut=(v,n)=>String(v??'').slice(0,n),add=[];
-   for(const r of j.r.slice(0,300)){if(!r||!/^[\w-]{1,40}$/.test(r.id)||sent.includes(r.id))continue;got.add(r.id);const k=[0,1,2].map(i=>{const n=Math.round(+(r.r||[])[i]);return n>=1&&n<=5?n:0}),n=k.filter(Boolean),s=Math.round(n.reduce((a,b)=>a+b,0)/n.length),p='reviews/'+r.id;
+   for(const r of j.r.slice(0,300)){if(!r||!/^[\w-]{1,40}$/.test(r.id||'')||sent.includes(r.id))continue;got.add(r.id);const k=[0,1,2].map(i=>{const n=Math.round(+(r.r||[])[i]);return n>=1&&n<=5?n:0}),n=k.filter(Boolean),s=Math.round(n.reduce((a,b)=>a+b,0)/n.length),p='reviews/'+r.id;
     if(!(s>=1&&s<=5)||store.docs.has(p))continue;add.push({p,r:0,v:{id:r.id,t:+r.t||Date.now(),s,r:k,f:cut(r.f,20),x:cut(r.x,600),n:cut(r.n,60),m:cut(r.m,15).replace(/\D/g,'')}})}
    if(add.length){const c=store.commit(add);if(c.ok)cast({ch:c.ok});else add.forEach(a=>got.delete(a.v.id))}
+   if(+j.v>=2&&set.revNew!=url){set.revNew=url;keep();cast({set:pub()})}
    say('ok');
   }catch{say('error')}finally{pulling=false}
  }
@@ -224,8 +227,8 @@ async function start({dir,ui,port=4747,host}){
    if(a=='pdf'&&post&&owner){const m=await body(q),b=await api.pdf(String(m.html||''));s.writeHead(200,{'content-type':'application/pdf','cache-control':'no-store'});return s.end(b)}
    if(a=='revcode'&&owner){const c=store.docs.get('config/main').v;if(!rev().key)return send({e:'nahi mila'},404);const js=t=>JSON.stringify(t).replace(/</g,'\\u003c');
     return send({code:fs.readFileSync(path.join(__dirname,'review-script.txt'),'utf8').replace('__KEY__',()=>js(rev().key)).replace('__NAME__',()=>js(c.name||'Amulya'))})}
-   if(a=='revqr'){if(!REV_URL.test(rev().url||''))return send({});const Q=require('qrcode'),t=rev().url;return send({qr:await Q.toDataURL(t,{width:900,margin:2}),svg:await Q.toString(t,{type:'svg',margin:0,errorCorrectionLevel:'L'}),stand:await Q.toString(t,{type:'svg',margin:0,errorCorrectionLevel:'M'})})}
-   if(a=='revcheck'&&post&&owner){await pull();return send({rev:info.rev})}
+   if(a=='revqr'){if(!REV_URL.test(rev().url||''))return send({});const Q=require('qrcode'),m=rev().url.match(/\/macros\/s\/([\w-]+)\/exec$/),t=set.revNew==rev().url&&m?PAGE+'#'+m[1]+'~'+encodeURIComponent(String(store.docs.get('config/main').v.name||'Amulya').slice(0,30)):rev().url;return send({qr:await Q.toDataURL(t,{width:900,margin:2}),svg:await Q.toString(t,{type:'svg',margin:0,errorCorrectionLevel:'L'}),stand:await Q.toString(t,{type:'svg',margin:0,errorCorrectionLevel:'M'})})}
+   if(a=='revcheck'&&post&&owner){await pull();return send({rev:info.rev,revNew:pub().revNew})}
    if(a=='check'&&post&&owner){send({});return api.check()}
    if(a=='update'&&post&&owner){send({});return api.install()}
    if(a=='pc'){if(!local)return send({remote:true});
