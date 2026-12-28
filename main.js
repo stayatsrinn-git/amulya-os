@@ -26,18 +26,20 @@ else{
   try{await w.loadFile(f);return await w.webContents.printToPDF({printBackground:true,preferCSSPageSize:true})}finally{w.destroy();fs.rm(f,()=>{})}
  }
  // Windows blocks phones when its firewall question was closed or answered No. These look at that and, with the Windows permission box, allow phones of the same network only.
- const RULE='Amulya OS phones',b64=t=>Buffer.from('$ProgressPreference="SilentlyContinue";'+t,'utf16le').toString('base64');
- const ps=(t,ms=20000)=>new Promise(ok=>process.platform!='win32'?ok(''):require('child_process').execFile('powershell.exe',['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-EncodedCommand',b64(t)],{windowsHide:true,timeout:ms},(e,out)=>ok(String(out||'').trim())));
- const net=async()=>{if(process.platform!='win32')return{};const out=await ps(`$r=Get-NetFirewallRule -DisplayName '${RULE}' -ErrorAction SilentlyContinue | Where-Object {$_.Enabled -eq 'True' -and $_.Action -eq 'Allow'}; $n=@(Get-NetConnectionProfile -ErrorAction SilentlyContinue | ForEach-Object Name); @{fw=[bool]$r;nets=$n} | ConvertTo-Json -Compress`);try{const j=JSON.parse(out);return{fw:!!j.fw,nets:[].concat(j.nets||[]).map(String)}}catch{return{fw:null,nets:[]}}};
+ // netsh is used because it answers without administrator rights, and antivirus programs often stop hidden PowerShell scripts.
+ const RULE='Amulya OS phones',{execFile}=require('child_process'),win32=process.platform=='win32';
+ const run=(f,a,ms=20000)=>new Promise(ok=>execFile(f,a,{windowsHide:true,timeout:ms},(e,out,err)=>ok({code:e?(typeof e.code=='number'?e.code:1):0,out:(String(out||'')+String(err||'')).trim()})));
+ const sys=p=>path.join(process.env.SystemRoot||'C:\\Windows','System32',p),PS=()=>sys('WindowsPowerShell\\v1.0\\powershell.exe');
+ const allowed=async()=>(await run(sys('netsh.exe'),['advfirewall','firewall','show','rule','name='+RULE])).code==0;
+ const net=async()=>{if(!win32)return{};const [fw,n]=await Promise.all([allowed(),run(PS(),['-NoProfile','-NonInteractive','-Command','Get-NetConnectionProfile -ErrorAction SilentlyContinue | ForEach-Object Name'])]);return{fw,nets:n.code?[]:n.out.split(/\r?\n/).map(t=>t.trim()).filter(Boolean)}};
  async function allowPhones(port){
-  if(process.platform!='win32')return{fw:false};
-  const exe=app.getPath('exe').replace(/'/g,"''"),job=`$e='${exe}'
-$o=Get-NetFirewallApplicationFilter | Where-Object {$_.Program -and [Environment]::ExpandEnvironmentVariables($_.Program) -ieq $e} | Get-NetFirewallRule | Where-Object Direction -eq 'Inbound'
-if($o){$o | Remove-NetFirewallRule}
-Get-NetFirewallRule -DisplayName '${RULE}' -ErrorAction SilentlyContinue | Remove-NetFirewallRule
-New-NetFirewallRule -DisplayName '${RULE}' -Direction Inbound -Action Allow -Protocol TCP -LocalPort ${+port} -Program $e -Profile Any -RemoteAddress LocalSubnet | Out-Null`;
-  await ps(`Start-Process powershell.exe -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList '-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-EncodedCommand','${b64(job)}'`,120000);
-  return net()}
+  if(!win32)return{fw:false};
+  const exe=app.getPath('exe'),log=path.join(app.getPath('userData'),'phones.log'),n='"'+sys('netsh.exe')+'" advfirewall firewall ';fs.rmSync(log,{force:true});
+  const cmd=`/d /c "${n}delete rule name=all dir=in program="${exe}" >"${log}" 2>&1 & ${n}delete rule name="${RULE}" >>"${log}" 2>&1 & ${n}add rule name="${RULE}" dir=in action=allow protocol=TCP localport=${+port} program="${exe}" profile=any remoteip=localsubnet >>"${log}" 2>&1"`;
+  const q=t=>"'"+t.replace(/'/g,"''")+"'",r=await run(PS(),['-NoProfile','-NonInteractive','-Command',`try{$p=Start-Process -FilePath ${q(sys('cmd.exe'))} -ArgumentList ${q(cmd)} -Verb RunAs -WindowStyle Hidden -Wait -PassThru -ErrorAction Stop;'exit '+$p.ExitCode}catch{'stopped: '+$_.Exception.Message;exit 5}`],120000);
+  const s=await net();if(s.fw)return s;
+  let t='';try{t=fs.readFileSync(log,'utf8')}catch{}
+  return{...s,why:(r.out.replace(/^exit 0$/,'')+' '+t.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).pop()).replace(/undefined/g,'').trim().slice(0,300)||'Windows gave no answer.'}}
  // Fetches a new version from GitHub in the background; it goes on when the app is closed.
  function updates(){
   if(!app.isPackaged)return;
