@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>Review</title><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>Review</title><style>[hidden]{display:none!important}
 *{box-sizing:border-box}body{margin:0;background:#f5f5f7;color:#15171c;font:400 16px/1.5 system-ui,sans-serif;padding:24px 16px 48px}
 main{max-width:460px;margin:auto}h1{font-size:1.7rem;line-height:1.2;margin:0 0 6px;letter-spacing:-.02em}p{margin:0;color:#5f636d}
 fieldset{border:0;padding:0;margin:20px 0 0;min-width:0}legend,label{font-weight:600;padding:0;margin-bottom:8px;display:block}label{margin:20px 0 0}label small{font-weight:400;color:#5f636d}
@@ -7,25 +7,36 @@ fieldset{border:0;padding:0;margin:20px 0 0;min-width:0}legend,label{font-weight
 textarea,input{display:block;width:100%;margin-top:7px;font:400 1rem/1.45 system-ui;border:1px solid #dcdce1;border-radius:14px;background:#fff;padding:12px 14px;color:#15171c}
 #go{width:100%;min-height:54px;margin-top:26px;font:600 1.08rem system-ui;color:#fff;background:#0e6b4f;border:0;border-radius:15px}#go:disabled{opacity:.6}
 button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid #0e6b4f66;outline-offset:1px}#er{color:#b32d22;font-weight:600;margin-top:12px;min-height:1.5em}
-</style></head><body><main id="a"><h1 id="nm">Review</h1><p>How was your experience?<br>आपका अनुभव कैसा रहा?</p>
+</style></head><body><main id="a"><h1 id="nm">Review</h1><p>How was your experience?<br>आपका अनुभव कैसा रहा?</p><p id="bn"></p>
 <fieldset><legend>Food · खाना</legend><div class="st"></div></fieldset><fieldset><legend>Service · सर्विस</legend><div class="st"></div></fieldset><fieldset><legend>Staff · स्टाफ</legend><div class="st"></div></fieldset>
 <fieldset><legend>This is about · किसके बारे में</legend><div class="of" id="of"><button type="button" class="on" data-f="Restaurant">Restaurant</button><button type="button" data-f="Hotel room">Hotel room</button></div></fieldset>
+<label id="cl">Bill code <small>(optional, printed under the QR on your bill) · बिल पर QR के नीचे लिखा कोड, हो तो डालें</small><input id="c" maxlength="16" autocapitalize="characters" autocomplete="off" placeholder="52-K7QM"></label>
 <label>Tell us more <small>(optional) · कुछ बताना चाहें</small><textarea id="x" rows="4" maxlength="600"></textarea></label>
 <label>Your name <small>(optional) · नाम</small><input id="n" maxlength="60" autocomplete="name"></label>
 <label>WhatsApp number <small>(optional, only so that we can reply) · जवाब पाने के लिए</small><input id="m" type="tel" inputmode="tel" maxlength="15" autocomplete="tel"></label>
 <div id="er" role="alert"></div><button id="go" type="button">Send · भेजें</button></main>
 <script>
-// The QR says which restaurant this is: #<its own Google review box>~<name>. Nothing is stored on this page.
+// The QR says which restaurant this is: #<its own Google review box>~<name>. A QR on a bill adds ~<bill code>.
+// This phone only remembers which bills it has reviewed and the day of its last review without a bill.
 var q=location.hash.slice(1).split('~'),box=/^[\w-]{20,120}$/.test(q[0])?'https://script.google.com/macros/s/'+q[0]+'/exec':'',id=Date.now().toString(36)+Math.random().toString(36).slice(2,10);
 try{var nm=decodeURIComponent(q[1]||'').slice(0,60);if(nm){document.getElementById('nm').textContent=nm;document.title=nm}}catch(e){}
+var code=q[2]||'',norm=function(v){var c=String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');return /^[0-9]{1,9}[A-Z0-9]{4}$/.test(c)?c.slice(0,-4)+'-'+c.slice(-4):''},
+mem=function(k,v){try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch(e){return ''}},day=new Date().toDateString(),
+done=function(c){return c?(','+mem('ar_bills')+',').indexOf(','+c+',')>=0:mem('ar_day')==day};
+code=norm(code);
+var over=function(t){document.getElementById('a').innerHTML='<h1>Thank you!</h1><p>'+t+'</p>'};
 var r=[0,0,0],f='Restaurant',$=function(i){return document.getElementById(i)};
 [].forEach.call(document.querySelectorAll('.st'),function(st,q){for(var i=1;i<=5;i++){var b=document.createElement('button');b.type='button';b.textContent='★';b.value=i;b.setAttribute('aria-label',i+' star'+(i>1?'s':''));b.setAttribute('aria-pressed','false');st.appendChild(b)}
 st.onclick=function(e){var v=+e.target.value;if(!v)return;r[q]=v;[].forEach.call(st.children,function(b){b.className=b.value<=v?'on':'';b.setAttribute('aria-pressed',b.value==v)});$('er').textContent=''}});
-$('of').onclick=function(e){var v=e.target.getAttribute('data-f');if(!v)return;f=v;[].forEach.call($('of').children,function(b){b.className=b==e.target?'on':''})};
-$('go').onclick=function(){if(!r[0]&&!r[1]&&!r[2]){$('er').textContent='Please choose the stars first. पहले स्टार चुनिए।';return}
+$('of').onclick=function(e){var v=e.target.getAttribute('data-f');if(!v)return;f=v;$('cl').hidden=!!code||f!='Restaurant';[].forEach.call($('of').children,function(b){b.className=b==e.target?'on':''})};
+if(code){$('cl').hidden=true;$('bn').textContent='Bill No. '+code.split('-')[0]}
+if(code&&done(code))over('This bill has already been reviewed from this phone.<br>इस बिल का रिव्यू आप दे चुके हैं।');
+else $('go').onclick=function(){if(!r[0]&&!r[1]&&!r[2]){$('er').textContent='Please choose the stars first. पहले स्टार चुनिए।';return}
 var m=$('m').value.replace(/[^0-9]/g,'');if(m&&m.length<10){$('er').textContent='Please check the WhatsApp number. नंबर जाँच लीजिए।';return}
+var c=code||(f=='Restaurant'?norm($('c').value):'');if(f=='Restaurant'&&!c&&$('c').value.trim()){$('er').textContent='Please check the bill code, or leave it empty. बिल का कोड जाँचिए या खाली छोड़िए।';$('c').focus();return}
+if(done(c)){$('er').textContent=c?'This bill has already been reviewed. इस बिल का रिव्यू हो चुका है।':'You have already sent a review today. आज का रिव्यू आप भेज चुके हैं।';return}
 $('go').disabled=true;$('go').textContent='Sending…';$('er').textContent='';
 var bad=function(){$('go').disabled=false;$('go').textContent='Send · भेजें';$('er').textContent=box?'Not sent. Please check the internet and try again. नहीं गया, फिर से भेजिए।':'Please scan the QR again. QR फिर से स्कैन कीजिए।'};
 if(!box)return bad();
-fetch(box,{method:'POST',credentials:'omit',body:JSON.stringify({a:'review',d:{id:id,r:r,f:f,x:$('x').value,n:$('n').value,m:m}})}).then(function(a){return a.json()}).then(function(j){if(!j.ok)throw 0;$('a').innerHTML='<h1>Thank you!</h1><p>We have received your review.<br>धन्यवाद! आपका रिव्यू हमें मिल गया।</p>';scrollTo(0,0)}).catch(bad)};
+fetch(box,{method:'POST',credentials:'omit',body:JSON.stringify({a:'review',d:{id:id,r:r,f:c?f.charAt(0)+'~'+c:f,x:$('x').value,n:$('n').value,m:m}})}).then(function(a){return a.json()}).then(function(j){if(!j.ok)throw 0;if(c)mem('ar_bills',(mem('ar_bills')+','+c).split(',').slice(-40).join(','));else mem('ar_day',day);$('a').innerHTML='<h1>Thank you!</h1><p>We have received your review.<br>धन्यवाद! आपका रिव्यू हमें मिल गया।</p>';scrollTo(0,0)}).catch(bad)};
 </script></body></html>
