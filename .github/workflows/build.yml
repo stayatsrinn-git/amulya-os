@@ -40,6 +40,14 @@ jobs:
           $w = Get-Process 'Amulya OS' | Where-Object MainWindowTitle
           "window: $($w.MainWindowTitle)"
           if (!$w) { throw 'no window' }
+          # phones: an old blocking rule must go and the allowing rule must come
+          New-NetFirewallRule -DisplayName 'Amulya OS' -Direction Inbound -Action Block -Program $exe | Out-Null
+          if ((Invoke-RestMethod http://127.0.0.1:4747/api/net -Headers $h).fw) { throw 'phones shown as allowed too early' }
+          $fw = Invoke-RestMethod http://127.0.0.1:4747/api/fw -Method Post -Headers $h -Body '{}' -TimeoutSec 180
+          "phones allowed: $($fw.fw), network: $($fw.nets -join ', ')"
+          $rules = @(Get-NetFirewallApplicationFilter | Where-Object { $_.Program -ieq $exe } | Get-NetFirewallRule)
+          $rules | ForEach-Object { "rule: $($_.DisplayName) $($_.Direction) $($_.Action) $($_.Enabled)" }
+          if (!$fw.fw -or @($rules | Where-Object Action -eq 'Block').Count) { throw 'phones still blocked' }
           Invoke-WebRequest http://127.0.0.1:4747/api/pdf -Method Post -Headers $h -Body '{"html":"<h1>Bill</h1>"}' -OutFile t.pdf
           if ((Get-Content t.pdf -TotalCount 1) -notlike '%PDF*') { throw 'no pdf' }
           "pdf: $((Get-Item t.pdf).Length) bytes"

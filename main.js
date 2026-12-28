@@ -25,6 +25,19 @@ else{
   const w=new BrowserWindow({show:false,webPreferences:{sandbox:true,partition:'print'}});
   try{await w.loadFile(f);return await w.webContents.printToPDF({printBackground:true,preferCSSPageSize:true})}finally{w.destroy();fs.rm(f,()=>{})}
  }
+ // Windows blocks phones when its firewall question was closed or answered No. These look at that and, with the Windows permission box, allow phones of the same network only.
+ const RULE='Amulya OS phones',b64=t=>Buffer.from('$ProgressPreference="SilentlyContinue";'+t,'utf16le').toString('base64');
+ const ps=(t,ms=20000)=>new Promise(ok=>process.platform!='win32'?ok(''):require('child_process').execFile('powershell.exe',['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-EncodedCommand',b64(t)],{windowsHide:true,timeout:ms},(e,out)=>ok(String(out||'').trim())));
+ const net=async()=>{if(process.platform!='win32')return{};const out=await ps(`$r=Get-NetFirewallRule -DisplayName '${RULE}' -ErrorAction SilentlyContinue | Where-Object {$_.Enabled -eq 'True' -and $_.Action -eq 'Allow'}; $n=@(Get-NetConnectionProfile -ErrorAction SilentlyContinue | ForEach-Object Name); @{fw=[bool]$r;nets=$n} | ConvertTo-Json -Compress`);try{const j=JSON.parse(out);return{fw:!!j.fw,nets:[].concat(j.nets||[]).map(String)}}catch{return{fw:null,nets:[]}}};
+ async function allowPhones(port){
+  if(process.platform!='win32')return{fw:false};
+  const exe=app.getPath('exe').replace(/'/g,"''"),job=`$e='${exe}'
+$o=Get-NetFirewallApplicationFilter | Where-Object {$_.Program -and [Environment]::ExpandEnvironmentVariables($_.Program) -ieq $e} | Get-NetFirewallRule | Where-Object Direction -eq 'Inbound'
+if($o){$o | Remove-NetFirewallRule}
+Get-NetFirewallRule -DisplayName '${RULE}' -ErrorAction SilentlyContinue | Remove-NetFirewallRule
+New-NetFirewallRule -DisplayName '${RULE}' -Direction Inbound -Action Allow -Protocol TCP -LocalPort ${+port} -Program $e -Profile Any -RemoteAddress LocalSubnet | Out-Null`;
+  await ps(`Start-Process powershell.exe -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList '-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-EncodedCommand','${b64(job)}'`,120000);
+  return net()}
  // Fetches a new version from GitHub in the background; it goes on when the app is closed.
  function updates(){
   if(!app.isPackaged)return;
@@ -40,7 +53,7 @@ else{
   Menu.setApplicationMenu(Menu.buildFromTemplate([{label:'Amulya OS',submenu:[{role:'reload',label:'Reload'},{role:'togglefullscreen',label:'Full screen'},{role:'zoomIn',label:'Zoom in'},{role:'zoomOut',label:'Zoom out'},{type:'separator'},{role:'quit',label:'Quit'}]},{role:'editMenu'}]));
   try{srv=await start({dir:path.join(app.getPath('userData'),'data'),ui:path.join(__dirname,'ui')})}
   catch(e){dialog.showErrorBox('Amulya OS could not open',String(e.message||e));return app.quit()}
-  srv.print=print;srv.pdf=pdf;srv.version(app.getVersion());updates();
+  srv.print=print;srv.pdf=pdf;srv.net=net;srv.allowPhones=allowPhones;srv.version(app.getVersion());updates();
   srv.printers=async()=>(await win.webContents.getPrintersAsync()).map(p=>({name:p.name,label:p.displayName||p.name}));
   win=new BrowserWindow({width:1280,height:820,minWidth:380,minHeight:500,title:'Amulya OS',backgroundColor:'#f5f5f7',autoHideMenuBar:true,icon:path.join(__dirname,'ui','icon.png'),webPreferences:{sandbox:true,contextIsolation:true}});
   win.webContents.setWindowOpenHandler(({url})=>{if(/^https?:/.test(url))shell.openExternal(url);return{action:'deny'}});

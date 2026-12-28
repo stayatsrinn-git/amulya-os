@@ -169,8 +169,8 @@ async function start({dir,ui,port=4747,host}){
  set={key:crypto.randomBytes(12).toString('hex'),staff:crypto.randomBytes(12).toString('hex'),printer:'',printerA4:'',preview:true,autoKot:false,paper:80,...set};
  const keep=()=>writeSafe(sf,JSON.stringify(set));keep();
  const rev=()=>(store.docs.get('config/main')||{v:{}}).v.rev||{};
- const pub=()=>({ver:info.ver,upd:info.upd,update:info.update,preview:set.preview,printerA4:set.printerA4,printer:set.printer,autoKot:set.autoKot,paper:set.paper,lock:!!set.pass,rev:info.rev,revNew:!!set.revNew&&set.revNew==rev().url});
- const info={ver:'',update:'',upd:'',rev:''};
+ const pub=()=>({ver:info.ver,upd:info.upd,update:info.update,preview:set.preview,printerA4:set.printerA4,printer:set.printer,autoKot:set.autoKot,paper:set.paper,seen:info.seen,lock:!!set.pass,rev:info.rev,revNew:!!set.revNew&&set.revNew==rev().url});
+ const info={seen:0,ver:'',update:'',upd:'',rev:''};
  const toks=new Set(),newTok=()=>{const t=crypto.randomBytes(18).toString('hex');toks.add(t);return t};let wrong=0,wait=0;
  const hash=p=>{const s=crypto.randomBytes(16).toString('hex');return s+':'+crypto.scryptSync(p,s,32).toString('hex')};
  const same=(p,h)=>{const [s,x]=String(h||'').split(':');return!!x&&crypto.timingSafeEqual(crypto.scryptSync(String(p||''),s,32),Buffer.from(x,'hex'))};
@@ -201,7 +201,10 @@ async function start({dir,ui,port=4747,host}){
    say('ok');
   }catch{say('error')}finally{pulling=false}
  }
+ // shows on the Connect phone page whether any phone can reach this computer at all
+ const own=()=>new Set(Object.values(os.networkInterfaces()).flat().map(a=>a.address));
  const srv=http.createServer(async(q,s)=>{
+  const from=String(q.socket.remoteAddress||'').replace('::ffff:','');if(!/^127\.|^::1$/.test(from)&&Date.now()-info.seen>20000&&!own().has(from)){info.seen=Date.now();cast({set:pub()})}
   const u=new URL(q.url,'http://x'),send=(o,c=200)=>{s.writeHead(c,{'content-type':'application/json','cache-control':'no-store'});s.end(JSON.stringify(o))};
   try{
    if(!u.pathname.startsWith('/api/')){
@@ -227,7 +230,7 @@ async function start({dir,ui,port=4747,host}){
     if(!p){set.pass='';set.code='';keep();cast({set:pub()});return send({})}
     if(p.length<4)return send({e:'short'},400);
     const code=String(crypto.randomInt(1e7,1e8));set.pass=hash(p);set.code=hash(code);keep();cast({set:pub()});return send({tok:newTok(),code})}
-   if(shut&&['pc','set','newkey','revcode'].includes(a))return send({e:'locked'},403);
+   if(shut&&['pc','set','newkey','revcode','fw'].includes(a))return send({e:'locked'},403);
    if(a=='live'){s.writeHead(200,{'content-type':'text/event-stream','cache-control':'no-store'});s.write('data: {"hi":1}\n\n');s.staff=staff;live.add(s);q.on('close',()=>live.delete(s));return}
    if(a=='state'){const j=JSON.stringify({docs:[...store.docs].filter(([p,d])=>owner||p.startsWith('config/')||p.startsWith('stays/')||p.startsWith('rstate/')||p.startsWith('slips/')||p.startsWith('items/')||(p.startsWith('orders/')&&(d.v.status=='open'||(d.v.status!='cancel'&&(d.v.kots||[]).some(k=>!k.done))))).map(([p,d])=>({p,...d})).map(d=>owner?d:forStaff(d)).filter(d=>d&&d.v),set:pub(),role:owner?'owner':'staff'});s.writeHead(200,{'content-type':'application/json','cache-control':'no-store',...(local?{}:{'content-encoding':'gzip'})});return s.end(local?j:zlib.gzipSync(j))}
    if(a=='save'&&post){const r=store.commit(await body(q),staff,shut,owner&&u.searchParams.has('raw'));if(r.locked)return send(r,403);if(r.denied)return send(r,403);if(r.bad)return send(r,400);if(r.conflict)return send(r,409);cast({ch:r.ok});return send(r)}
@@ -243,6 +246,8 @@ async function start({dir,ui,port=4747,host}){
    if(a=='pc'){if(!local)return send({remote:true});
     const QR=require('qrcode'),l=addresses().map(ip=>`http://${ip}:${srv.address().port}`),qr=t=>QR.toDataURL(t,{width:300,margin:2});
     return send({links:await Promise.all(l.slice(0,3).map(async t=>({t,owner:await qr(t+'/?k='+set.key),staff:await qr(t+'/?k='+set.staff)}))),printers:await api.printers(),dir})}
+   if(a=='net'&&local)return send(await api.net());
+   if(a=='fw'&&post&&local)return send(await api.allowPhones(srv.address().port))
    if(a=='set'&&post&&local){const m=await body(q);if('printer'in m)set.printer=String(m.printer);if('printerA4'in m)set.printerA4=String(m.printerA4);if('preview'in m)set.preview=!!m.preview;if('autoKot'in m)set.autoKot=!!m.autoKot;if('paper'in m)set.paper=m.paper==58?58:80;keep();cast({set:pub()});return send(pub())}
    if(a=='newkey'&&post&&local){set.key=crypto.randomBytes(12).toString('hex');set.staff=crypto.randomBytes(12).toString('hex');keep();for(const r of live)r.end();return send({key:set.key})}
    send({e:'nahi mila'},404);
@@ -252,7 +257,7 @@ async function start({dir,ui,port=4747,host}){
  const mail=setInterval(pull,60000);setTimeout(pull,3000);
  const beat=setInterval(()=>{for(const r of live)r.write(': .\n\n')},20000);
  await new Promise((ok,no)=>{let n=0;srv.on('error',e=>{if(e.code=='EADDRINUSE'&&n++<10)srv.listen(port+n,host||'0.0.0.0');else no(e)});srv.on('listening',ok);srv.listen(port,host||'0.0.0.0')});
- const api={staffUrl:()=>`http://127.0.0.1:${srv.address().port}/?k=${set.staff}`,url:()=>`http://127.0.0.1:${srv.address().port}/?k=${set.key}`,settings:()=>set,print:async()=>({ok:false}),pdf:async()=>Buffer.alloc(0),install(){},check(){},updState(s){info.upd=s;cast({set:pub()})},version(v){info.ver=v},updateReady(v){try{store.snap('update-'+String(v).replace(/[^\w.-]/g,''))}catch{}info.update=v;cast({set:pub()})},printers:async()=>[],stop(){clearInterval(beat);clearInterval(mail);srv.close();srv.closeAllConnections();store.close()}};
+ const api={staffUrl:()=>`http://127.0.0.1:${srv.address().port}/?k=${set.staff}`,url:()=>`http://127.0.0.1:${srv.address().port}/?k=${set.key}`,settings:()=>set,print:async()=>({ok:false}),pdf:async()=>Buffer.alloc(0),install(){},check(){},updState(s){info.upd=s;cast({set:pub()})},version(v){info.ver=v},updateReady(v){try{store.snap('update-'+String(v).replace(/[^\w.-]/g,''))}catch{}info.update=v;cast({set:pub()})},printers:async()=>[],net:async()=>({}),allowPhones:async()=>({fw:false}),stop(){clearInterval(beat);clearInterval(mail);srv.close();srv.closeAllConnections();store.close()}};
  return api;
 }
 module.exports={start,openStore};
