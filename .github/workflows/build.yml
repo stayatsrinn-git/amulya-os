@@ -49,7 +49,7 @@ jobs:
           $rules | ForEach-Object { "rule: $($_.DisplayName) $($_.Direction) $($_.Action) $($_.Enabled)" }
           if (!$fw.fw -or @($rules | Where-Object Action -eq 'Block').Count) { throw 'phones still blocked' }
           # a normal Windows user must be able to see the rule too
-          $pw = ConvertTo-SecureString 'Plain-User-9271' -AsPlainText -Force
+          $pw = ConvertTo-SecureString 'Xk7!vTq2#Wm9z' -AsPlainText -Force
           New-LocalUser plain -Password $pw | Out-Null
           $c = New-Object PSCredential('plain', $pw)
           $p = Start-Process C:\Windows\System32\netsh.exe -ArgumentList 'advfirewall firewall show rule name="Amulya OS phones"' -Credential $c -WorkingDirectory C:\ -Wait -PassThru
