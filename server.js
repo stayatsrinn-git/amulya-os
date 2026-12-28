@@ -136,7 +136,7 @@ function openMay(p,old,v){
  if(p.startsWith('items/'))return!!old&&!!v&&f(old,'on')==f(v,'on');
  if(p.startsWith('brand/'))return false;
  // a customer's words and stars cannot be changed or removed, only marked as read and answered
- if(p.startsWith('reviews/')){const g=o=>JSON.stringify([o.id,o.t,o.s,o.r,o.f,o.x,o.n,o.m]);return!!old&&!!v&&g(old)==g(v)}
+ if(p.startsWith('reviews/')){const g=o=>JSON.stringify([o.id,o.t,o.s,o.r,o.f,o.x,o.n,o.m,o.b,o.bi,o.ok,o.why]);return!!old&&!!v&&g(old)==g(v)}
  return true;
 }
 // Staff phones can take orders, but never lower a bill, take payment or touch closed bills.
@@ -178,6 +178,14 @@ async function start({dir,ui,port=4747,host}){
  const body=q=>new Promise((ok,no)=>{const c=[];let n=0;q.on('data',d=>{n+=d.length;if(n>1e8){no(Error('big'));q.destroy()}else c.push(d)}).on('end',()=>{try{ok(JSON.parse(Buffer.concat(c).toString()))}catch(e){no(e)}}).on('error',no)});
  // customer reviews wait on the owner's own Google page; they are collected here every minute and then removed there
  const got=new Set();let pulling=false;
+ // Each bill carries its own code (bill number + 4 letters made from the secret key), so one bill can give one counted review and nobody can make up a code
+ const billCode=(id,no)=>{const h=crypto.createHmac('sha256',String(rev().key)).update('bill:'+id).digest(),A='ACDEFGHJKMNPQRTUVWXY3479';return no+'-'+[0,1,2,3].map(i=>A[h[i]%24]).join('')};
+ function checkBill(f,t,used){
+  const m=/^([RH])~(\d{1,9})-?([A-Z0-9]{4})$/.exec(f),z={f:m?(m[1]=='H'?'Hotel room':'Restaurant'):f};if(!m)return{...z,ok:0,why:'none'};
+  const c=m[2]+'-'+m[3];for(const [p,d] of store.docs){if(!p.startsWith('orders/')||String(d.v.no)!=m[2]||billCode(d.v.id,d.v.no)!=c)continue;
+   const w={...z,b:d.v.no,bi:d.v.id};if(d.v.status=='cancel')return{...w,ok:0,why:'cancel'};if(t-(d.v.end||d.v.t)>7*864e5)return{...w,ok:0,why:'old'};
+   if(used.has(d.v.id))return{...w,ok:0,why:'used'};used.add(d.v.id);return{...w,ok:1}}
+  return{...z,ok:0,why:'wrong'}}
  async function pull(){
   if(pulling)return;const {url,key}=rev(),say=s=>{if(info.rev!=s){info.rev=s;cast({set:pub()})}};if(!key||!REV_URL.test(url||''))return say('');
   pulling=true;
@@ -185,9 +193,9 @@ async function start({dir,ui,port=4747,host}){
    const sent=[...got],q=await fetch(url,{method:'POST',body:JSON.stringify({k:key,got:sent}),signal:AbortSignal.timeout(30000)});let j;
    try{j=JSON.parse(await q.text())}catch{return say('access')}
    if(j.e||!Array.isArray(j.r))return say(j.e=='key'?'key':'access');
-   sent.forEach(i=>got.delete(i));const cut=(v,n)=>String(v??'').slice(0,n),add=[];
+   sent.forEach(i=>got.delete(i));const cut=(v,n)=>String(v??'').slice(0,n),add=[],used=new Set([...store.docs].filter(([p,d])=>p.startsWith('reviews/')&&d.v.ok&&d.v.bi).map(([,d])=>d.v.bi));
    for(const r of j.r.slice(0,300)){if(!r||!/^[\w-]{1,40}$/.test(r.id||'')||sent.includes(r.id))continue;got.add(r.id);const k=[0,1,2].map(i=>{const n=Math.round(+(r.r||[])[i]);return n>=1&&n<=5?n:0}),n=k.filter(Boolean),s=Math.round(n.reduce((a,b)=>a+b,0)/n.length),p='reviews/'+r.id;
-    if(!(s>=1&&s<=5)||store.docs.has(p))continue;add.push({p,r:0,v:{id:r.id,t:+r.t||Date.now(),s,r:k,f:cut(r.f,20),x:cut(r.x,600),n:cut(r.n,60),m:cut(r.m,15).replace(/\D/g,'')}})}
+    if(!(s>=1&&s<=5)||store.docs.has(p))continue;add.push({p,r:0,v:{id:r.id,t:+r.t||Date.now(),s,r:k,...checkBill(cut(r.f,20),+r.t||Date.now(),used),x:cut(r.x,600),n:cut(r.n,60),m:cut(r.m,15).replace(/\D/g,'')}})}
    if(add.length){const c=store.commit(add);if(c.ok)cast({ch:c.ok});else add.forEach(a=>got.delete(a.v.id))}
    if(+j.v>=2&&set.revNew!=url){set.revNew=url;keep();cast({set:pub()})}
    say('ok');
@@ -227,7 +235,8 @@ async function start({dir,ui,port=4747,host}){
    if(a=='pdf'&&post&&owner){const m=await body(q),b=await api.pdf(String(m.html||''));s.writeHead(200,{'content-type':'application/pdf','cache-control':'no-store'});return s.end(b)}
    if(a=='revcode'&&owner){const c=store.docs.get('config/main').v;if(!rev().key)return send({e:'nahi mila'},404);const js=t=>JSON.stringify(t).replace(/</g,'\\u003c');
     return send({code:fs.readFileSync(path.join(__dirname,'review-script.txt'),'utf8').replace('__KEY__',()=>js(rev().key)).replace('__NAME__',()=>js(c.name||'Amulya'))})}
-   if(a=='revqr'){if(!REV_URL.test(rev().url||''))return send({});const Q=require('qrcode'),m=rev().url.match(/\/macros\/s\/([\w-]+)\/exec$/),t=set.revNew==rev().url&&m?PAGE+'#'+m[1]+'~'+encodeURIComponent(String(store.docs.get('config/main').v.name||'Amulya').slice(0,30)):rev().url;return send({qr:await Q.toDataURL(t,{width:900,margin:2}),svg:await Q.toString(t,{type:'svg',margin:0,errorCorrectionLevel:'L'}),stand:await Q.toString(t,{type:'svg',margin:0,errorCorrectionLevel:'M'})})}
+   if(a=='revqr'){if(!REV_URL.test(rev().url||''))return send({});const bq=post?await body(q):null,Q=require('qrcode'),m=rev().url.match(/\/macros\/s\/([\w-]+)\/exec$/),t=set.revNew==rev().url&&m?PAGE+'#'+m[1]+'~'+encodeURIComponent(String(store.docs.get('config/main').v.name||'Amulya').slice(0,30)):rev().url;if(bq){if(!t.startsWith(PAGE)||!bq.id||!/^\d{1,9}$/.test(bq.no))return send({});const code=billCode(String(bq.id),bq.no);return send({code,svg:await Q.toString(t+'~'+code,{type:'svg',margin:0,errorCorrectionLevel:'L'})})}
+    return send({qr:await Q.toDataURL(t,{width:900,margin:2}),svg:await Q.toString(t,{type:'svg',margin:0,errorCorrectionLevel:'L'}),stand:await Q.toString(t,{type:'svg',margin:0,errorCorrectionLevel:'M'})})}
    if(a=='revcheck'&&post&&owner){await pull();return send({rev:info.rev,revNew:pub().revNew})}
    if(a=='check'&&post&&owner){send({});return api.check()}
    if(a=='update'&&post&&owner){send({});return api.install()}
