@@ -10,7 +10,7 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px soli
 </style></head><body><main id="a"><h1 id="nm">Review</h1><p>How was your experience?<br>आपका अनुभव कैसा रहा?</p><p id="bn"></p>
 <fieldset><legend>Food · खाना</legend><div class="st"></div></fieldset><fieldset><legend>Service · सर्विस</legend><div class="st"></div></fieldset><fieldset><legend>Staff · स्टाफ</legend><div class="st"></div></fieldset>
 <fieldset><legend>This is about · किसके बारे में</legend><div class="of" id="of"><button type="button" class="on" data-f="Restaurant">Restaurant</button><button type="button" data-f="Hotel room">Hotel room</button></div></fieldset>
-<label id="cl">Bill code <small>(printed under the QR on your bill) · बिल पर QR के नीचे लिखा कोड</small><input id="c" maxlength="16" autocapitalize="characters" autocomplete="off" placeholder="52-K7QM"></label>
+<label id="cl">Bill code <small>(optional, printed under the QR on your bill) · बिल पर QR के नीचे लिखा कोड, हो तो डालें</small><input id="c" maxlength="16" autocapitalize="characters" autocomplete="off" placeholder="52-K7QM"></label>
 <label>Tell us more <small>(optional) · कुछ बताना चाहें</small><textarea id="x" rows="4" maxlength="600"></textarea></label>
 <label>Your name <small>(optional) · नाम</small><input id="n" maxlength="60" autocomplete="name"></label>
 <label>WhatsApp number <small>(optional, only so that we can reply) · जवाब पाने के लिए</small><input id="m" type="tel" inputmode="tel" maxlength="15" autocomplete="tel"></label>
@@ -33,7 +33,7 @@ if(code){$('cl').hidden=true;$('bn').textContent='Bill No. '+code.split('-')[0]}
 if(code&&done(code))over('This bill has already been reviewed from this phone.<br>इस बिल का रिव्यू आप दे चुके हैं।');
 else $('go').onclick=function(){if(!r[0]&&!r[1]&&!r[2]){$('er').textContent='Please choose the stars first. पहले स्टार चुनिए।';return}
 var m=$('m').value.replace(/[^0-9]/g,'');if(m&&m.length<10){$('er').textContent='Please check the WhatsApp number. नंबर जाँच लीजिए।';return}
-var c=code||(f=='Restaurant'?norm($('c').value):'');if(f=='Restaurant'&&!c){$('er').textContent='Please enter the code printed under the QR on your bill. बिल पर QR के नीचे लिखा कोड डालिए।';$('c').focus();return}
+var c=code||(f=='Restaurant'?norm($('c').value):'');if(f=='Restaurant'&&!c&&$('c').value.trim()){$('er').textContent='Please check the bill code, or leave it empty. बिल का कोड जाँचिए या खाली छोड़िए।';$('c').focus();return}
 if(done(c)){$('er').textContent=c?'This bill has already been reviewed. इस बिल का रिव्यू हो चुका है।':'You have already sent a review today. आज का रिव्यू आप भेज चुके हैं।';return}
 $('go').disabled=true;$('go').textContent='Sending…';$('er').textContent='';
 var bad=function(){$('go').disabled=false;$('go').textContent='Send · भेजें';$('er').textContent=box?'Not sent. Please check the internet and try again. नहीं गया, फिर से भेजिए।':'Please scan the QR again. QR फिर से स्कैन कीजिए।'};
