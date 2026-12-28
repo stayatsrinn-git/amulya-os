@@ -35,7 +35,7 @@ else{
  async function allowPhones(port){
   if(!win32)return{fw:false};
   const exe=app.getPath('exe'),log=path.join(app.getPath('userData'),'phones.log'),n='"'+sys('netsh.exe')+'" advfirewall firewall ';fs.rmSync(log,{force:true});
-  const cmd=`/d /c "${n}delete rule name=all dir=in program="${exe}" >"${log}" 2>&1 & ${n}delete rule name="${RULE}" >>"${log}" 2>&1 & ${n}add rule name="${RULE}" dir=in action=allow protocol=TCP localport=${+port} program="${exe}" profile=any remoteip=localsubnet >>"${log}" 2>&1"`;
+  const cmd=`/d /c "${n}delete rule name=all dir=in program="${exe}" >"${log}" 2>&1 & ${n}delete rule name="${RULE}" >>"${log}" 2>&1 & ${n}add rule name="${RULE}" dir=in action=allow protocol=TCP localport=4747-4757 program="${exe}" profile=any remoteip=localsubnet >>"${log}" 2>&1"`;
   const q=t=>"'"+t.replace(/'/g,"''")+"'",r=await run(PS(),['-NoProfile','-NonInteractive','-Command',`try{$p=Start-Process -FilePath ${q(sys('cmd.exe'))} -ArgumentList ${q(cmd)} -Verb RunAs -WindowStyle Hidden -Wait -PassThru -ErrorAction Stop;'exit '+$p.ExitCode}catch{'stopped: '+$_.Exception.Message;exit 5}`],120000);
   const s=await net();if(s.fw)return s;
   let t='';try{t=fs.readFileSync(log,'utf8')}catch{}
@@ -55,6 +55,7 @@ else{
   Menu.setApplicationMenu(Menu.buildFromTemplate([{label:'Amulya OS',submenu:[{role:'reload',label:'Reload'},{role:'togglefullscreen',label:'Full screen'},{role:'zoomIn',label:'Zoom in'},{role:'zoomOut',label:'Zoom out'},{type:'separator'},{role:'quit',label:'Quit'}]},{role:'editMenu'}]));
   try{srv=await start({dir:path.join(app.getPath('userData'),'data'),ui:path.join(__dirname,'ui')})}
   catch(e){dialog.showErrorBox('Amulya OS could not open',String(e.message||e));return app.quit()}
+  let stay=null;const {powerSaveBlocker:pb}=require('electron');srv.awake=on=>{if(on&&stay==null)stay=pb.start('prevent-app-suspension');else if(!on&&stay!=null){pb.stop(stay);stay=null}};
   srv.print=print;srv.pdf=pdf;srv.net=net;srv.allowPhones=allowPhones;srv.version(app.getVersion());updates();
   srv.printers=async()=>(await win.webContents.getPrintersAsync()).map(p=>({name:p.name,label:p.displayName||p.name}));
   win=new BrowserWindow({width:1280,height:820,minWidth:380,minHeight:500,title:'Amulya OS',backgroundColor:'#f5f5f7',autoHideMenuBar:true,icon:path.join(__dirname,'ui','icon.png'),webPreferences:{sandbox:true,contextIsolation:true}});

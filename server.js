@@ -169,8 +169,8 @@ async function start({dir,ui,port=4747,host}){
  set={key:crypto.randomBytes(12).toString('hex'),staff:crypto.randomBytes(12).toString('hex'),printer:'',printerA4:'',preview:true,autoKot:false,paper:80,...set};
  const keep=()=>writeSafe(sf,JSON.stringify(set));keep();
  const rev=()=>(store.docs.get('config/main')||{v:{}}).v.rev||{};
- const pub=()=>({ver:info.ver,upd:info.upd,update:info.update,preview:set.preview,printerA4:set.printerA4,printer:set.printer,autoKot:set.autoKot,paper:set.paper,seen:info.seen,lock:!!set.pass,rev:info.rev,revNew:!!set.revNew&&set.revNew==rev().url});
- const info={seen:0,ver:'',update:'',upd:'',rev:''};
+ const pub=()=>({ver:info.ver,upd:info.upd,update:info.update,preview:set.preview,printerA4:set.printerA4,printer:set.printer,autoKot:set.autoKot,paper:set.paper,seen:info.seen,moved:info.moved,lock:!!set.pass,rev:info.rev,revNew:!!set.revNew&&set.revNew==rev().url});
+ const info={seen:0,moved:false,ver:'',update:'',upd:'',rev:''};
  const toks=new Set(),newTok=()=>{const t=crypto.randomBytes(18).toString('hex');toks.add(t);return t};let wrong=0,wait=0;
  const hash=p=>{const s=crypto.randomBytes(16).toString('hex');return s+':'+crypto.scryptSync(p,s,32).toString('hex')};
  const same=(p,h)=>{const [s,x]=String(h||'').split(':');return!!x&&crypto.timingSafeEqual(crypto.scryptSync(String(p||''),s,32),Buffer.from(x,'hex'))};
@@ -204,7 +204,7 @@ async function start({dir,ui,port=4747,host}){
  // shows on the Connect phone page whether any phone can reach this computer at all
  const own=()=>new Set(Object.values(os.networkInterfaces()).flat().map(a=>a.address));
  const srv=http.createServer(async(q,s)=>{
-  const from=String(q.socket.remoteAddress||'').replace('::ffff:','');if(!/^127\.|^::1$/.test(from)&&Date.now()-info.seen>20000&&!own().has(from)){info.seen=Date.now();cast({set:pub()})}
+  const from=String(q.socket.remoteAddress||'').replace('::ffff:','');if(!/^127\.|^::1$/.test(from)&&Date.now()-info.seen>20000&&!own().has(from)){info.seen=Date.now();const to=String(q.socket.localAddress||'').replace('::ffff:','');if(to&&set.phoneIp!=to){set.phoneIp=to;keep()}cast({set:pub()})}
   const u=new URL(q.url,'http://x'),send=(o,c=200)=>{s.writeHead(c,{'content-type':'application/json','cache-control':'no-store'});s.end(JSON.stringify(o))};
   try{
    if(!u.pathname.startsWith('/api/')){
@@ -255,9 +255,11 @@ async function start({dir,ui,port=4747,host}){
  });
  srv.keepAliveTimeout=65000;
  const mail=setInterval(pull,60000);setTimeout(pull,3000);
- const beat=setInterval(()=>{for(const r of live)r.write(': .\n\n')},20000);
- await new Promise((ok,no)=>{let n=0;srv.on('error',e=>{if(e.code=='EADDRINUSE'&&n++<10)srv.listen(port+n,host||'0.0.0.0');else no(e)});srv.on('listening',ok);srv.listen(port,host||'0.0.0.0')});
- const api={staffUrl:()=>`http://127.0.0.1:${srv.address().port}/?k=${set.staff}`,url:()=>`http://127.0.0.1:${srv.address().port}/?k=${set.key}`,settings:()=>set,print:async()=>({ok:false}),pdf:async()=>Buffer.alloc(0),install(){},check(){},updState(s){info.upd=s;cast({set:pub()})},version(v){info.ver=v},updateReady(v){try{store.snap('update-'+String(v).replace(/[^\w.-]/g,''))}catch{}info.update=v;cast({set:pub()})},printers:async()=>[],net:async()=>({}),allowPhones:async()=>({fw:false}),stop(){clearInterval(beat);clearInterval(mail);srv.close();srv.closeAllConnections();store.close()}};
+ // the router can give this computer another address after a restart; the old QR is dead then
+ const look=()=>{const l=addresses(),m=!!set.phoneIp&&l.length>0&&!l.includes(set.phoneIp);if(m!=info.moved){info.moved=m;cast({set:pub()})}api.awake(Date.now()-info.seen<3*36e5)};
+ const beat=setInterval(()=>{look();for(const r of live)r.write(': .\n\n')},20000);
+ await new Promise((ok,no)=>{let n=0;/* the same address first: right after an update the old copy may still be closing */srv.on('error',e=>{if(e.code=='EADDRINUSE'&&n++<16)setTimeout(()=>srv.listen(port+Math.max(0,n-8),host||'0.0.0.0'),n<=8?500:0);else no(e)});srv.on('listening',ok);srv.listen(port,host||'0.0.0.0')});
+ const api={staffUrl:()=>`http://127.0.0.1:${srv.address().port}/?k=${set.staff}`,url:()=>`http://127.0.0.1:${srv.address().port}/?k=${set.key}`,settings:()=>set,print:async()=>({ok:false}),pdf:async()=>Buffer.alloc(0),install(){},check(){},updState(s){info.upd=s;cast({set:pub()})},version(v){info.ver=v},updateReady(v){try{store.snap('update-'+String(v).replace(/[^\w.-]/g,''))}catch{}info.update=v;cast({set:pub()})},printers:async()=>[],awake(){},net:async()=>({}),allowPhones:async()=>({fw:false}),stop(){clearInterval(beat);clearInterval(mail);srv.close();srv.closeAllConnections();store.close()}};
  return api;
 }
 module.exports={start,openStore};

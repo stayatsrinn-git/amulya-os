@@ -130,7 +130,9 @@ const CONF=['name','address','gstin','gst','pays','cats','types','tables','rooms
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function docs(){const m={};m['config/main']=JSON.stringify(Object.fromEntries(CONF.map(k=>[k,S[k]])));COLS.forEach(c=>S[c].forEach(x=>{if(!x.id)x.id=uid();m[c+'/'+x.id]=JSON.stringify(x)}));return m}
 // Only what changed is sent. The PC refuses a change made on an old copy, so two devices never overwrite each other.
-const K0=new URLSearchParams(location.search).get('k')||'';
+// a phone remembers its key, so the bare address opens too
+const kept=v=>{try{if(v===undefined)return localStorage.getItem('ak')||'';v?localStorage.setItem('ak',v):localStorage.removeItem('ak')}catch{}return''};
+const K0=new URLSearchParams(location.search).get('k')||kept();
 const rev={};let raw=false,busy=null,later=[],undo={},gen=0;
 let T='',code='';
 const api=(p,o)=>fetch('/api/'+p,{headers:{'x-key':K0,'x-tok':T},...(o!==undefined?{method:'POST',body:JSON.stringify(o)}:{})});
@@ -159,9 +161,10 @@ function save(){return busy||(busy=(async()=>{let ok=true;
    toast(q.status==403?(j.locked?'Admin is locked. Enter the password and try again.':'This can only be done at the counter.'):q.status==409?'Another device changed this just now. Data refreshed, please try again.':'Not saved, please try again.');await load(true)}
  }
  take(later);later=[];return ok})().finally(()=>{busy=null;if(dirty)setTimeout(redraw,300);else redraw()}))}
+const here=/^(127\.0\.0\.1|localhost)$/.test(location.hostname);
 async function load(force){
- const g=gen,q=await api('state');if(q.status==401){$('state').textContent='This link has expired. Scan the QR again from Admin > Connect phone on the computer.';throw 'key'}
- const j=await q.json();if(!force&&g!=gen)return load();const mine=force||!ready?[]:diff().map(x=>x.p),has=new Set(j.docs.map(d=>d.p));set=j.set;role=j.role;if(!boss()&&!STAFF.includes(tab))tab='Tables';upd();
+ const g=gen,q=await api('state');if(q.status==401){if(kept()==K0)kept('');$('state').textContent='This link has expired. Scan the QR again from Admin > Connect phone on the computer.';throw 'key'}
+ const j=await q.json();if(!here)kept(K0);if(!force&&g!=gen)return load();const mine=force||!ready?[]:diff().map(x=>x.p),has=new Set(j.docs.map(d=>d.p));set=j.set;role=j.role;if(!boss()&&!STAFF.includes(tab))tab='Tables';upd();
  docs();
  if(!ready){COLS.forEach(c=>S[c]=[]);last={}}
  for(const p of new Set([...Object.keys(last),...Object.keys(docs())]))if(!has.has(p)&&(force||rev[p])){put(p,null);delete last[p];delete rev[p]}
@@ -170,14 +173,19 @@ async function load(force){
  ready=1;link(true);redraw()}
 function start(){
  if(!K0){$('state').textContent='Scan the QR from Admin > Connect phone on the computer.';return}
- const es=new EventSource('/api/live?k='+K0);
+ // A phone allows six open lines to one address. Tabs left open in the background used to hold them all, and then the next scan never opened.
+ let es=null;
+ const open=()=>{if(es)es.close();es=new EventSource('/api/live?k='+K0);
  es.onmessage=e=>{const m=JSON.parse(e.data);
   if(m.hi){(busy?Promise.resolve():load()).then(()=>{if(diff().length)save()}).catch(()=>{});return}
   if(m.set){set=m.set;upd();redraw();return}
   {const n=m.ch.filter(c=>c.v&&c.p.startsWith('reviews/')&&!rev[c.p]);if(n.length&&boss())toast('New review: '+n[0].v.s+' out of 5 stars',1)}
   if(busy)later.push(...m.ch);else if(take(m.ch))redraw()};
- es.onerror=()=>{if(ready)link(false);else load().catch(()=>{});if(es.readyState==2)setTimeout(()=>location.reload(),4000)};
- document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ready&&!busy)load().catch(()=>{})});
+ es.onerror=()=>{if(ready)link(false);else load().catch(()=>{});if(es.readyState==2)setTimeout(()=>{if(es&&es.readyState==2)location.reload()},4000)}};
+ const shut=()=>{if(es)es.close();es=null};
+ if(here||!document.hidden)open();
+ addEventListener('pagehide',shut);addEventListener('pageshow',e=>{if(e.persisted&&!es)open()});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(!here)shut();return}if(!es)open();else if(ready&&!busy)load().catch(()=>{})});
 }
 const upd=()=>{const u=$('upd');u.hidden=!(set.update&&boss());if(!u.hidden)u.innerHTML=`<span>New version ${esc(set.update)} is ready. It installs when you close and reopen the app.</span>${b('Update now','upnow')}`};
 const updBox=()=>{const u=set.upd||'',m=set.update?'New version '+esc(set.update)+' is ready.':u=='checking'?'Checking…':u.startsWith('downloading')?'New version '+esc(u.slice(12))+' is downloading. Keep the app open.':u=='latest'?'You have the latest version.':u=='error'?'Could not check. See that the internet is on, then try again.':'';
@@ -341,7 +349,7 @@ Home(){
  const split=(l,k,v)=>table(group(l,k,v));
  return `<div class="stats">${stat('Total Sale Today',rs(sale+ho),'Restaurant '+rs(sale)+' · Hotel '+rs(ho),'','hero')}${stat('Occupied Tables',bt+' / '+S.tables.length,run.length+' running orders','tab|Tables')}${stat('Occupied Rooms',occ.length+' / '+S.rooms.length,S.rooms.length-occ.length+' vacant','tab|Rooms')}${stat('Pending Payment',rs(pend),'All days','tab|Bills')}</div>
  <div class="btns">${b('+ New order','seg|Tables',1)}${b('Room service','seg|Room')}${b('+ Room booking','tab|Rooms')}</div>`+
- rvHome()+(lt.length?panel('Needs attention',lt.map(s=>row(`<span class="g"><b>Room ${esc(s.room)}</b> · ${esc(s.name)}</span><span class="pill p2">${late(s)}</span>${b('Open','stay|'+s.id)}`)).join('')):'')+
+ (set.moved?panel('Phones need a new scan',row('<span class="g">The address of this computer has changed, so the old link on phones does not open. Scan the QR once more on each phone.</span>'+b('Show QR','goqr',1))):'')+rvHome()+(lt.length?panel('Needs attention',lt.map(s=>row(`<span class="g"><b>Room ${esc(s.room)}</b> · ${esc(s.name)}</span><span class="pill p2">${late(s)}</span>${b('Open','stay|'+s.id)}`)).join('')):'')+
  (low.length?panel('Low stock',row(low.map(s=>esc(s.name||'No name')+' ('+s.qty+(s.unit?' '+esc(s.unit):'')+')').join(', '))):'')+
  `<div class="two">${panel('Restaurant, today',split(o.flatMap(payParts),x=>x.m,x=>x.amt))}${panel('Hotel, today',split(hp,p=>p.m,p=>p.amt))}</div>`+(on.length?panel('Online orders, today',table(group(on,x=>x.type,()=>1),v=>v+' order'+(v==1?'':'s'))+row(b('Open online orders','tab|Online'))):'')+panel('App update',updBox());
 },
@@ -696,7 +704,7 @@ Admin(){
  P['Customer reviews']=sec=='Customer reviews'?revPage():'';
  P['Password']=row(set.lock?'Admin is protected. The password is needed every time Admin is opened, and to edit or cancel any order, bill or booking, or remove an item from an order. Taking orders, payments, check-in and check-out work without it.':'Admin currently opens without a password. You can set one here. It will then also be asked for before any order, bill or booking is edited or cancelled.')+`<form data-g="setpass"><input id="p1" type="password" autocomplete="new-password" placeholder="New password, at least 4 characters" aria-label="New password"><input id="p2" type="password" autocomplete="new-password" placeholder="Repeat password" aria-label="Repeat password"><button class="on">${set.lock?'Change password':'Set password'}</button></form>`+(set.lock?row(b('Remove password','nopass')):'');
  const wait=row('Please wait…'),far=row('This setting opens only on the computer.');
- P['Connect phone']=!pc?wait:pc.remote?far:(pc.links.length?(pc.fw===false?panel('First allow phones on this computer',row('Windows is not letting phones in yet. This is needed only once.')+row(b('Allow phones','fw',1)+'<span class="g">Windows asks for permission. Press Yes.</span>')+(pc.why?row('<span class="g"><b>Windows said:</b> '+esc(pc.why)+'</span>')+row('Scan the QR with the phone once anyway. If it still does not open, allow Amulya OS in the firewall of the antivirus on this computer.'):'')):'')+row(set.seen?`<span class="pill p0">A phone reached this computer</span><span class="mut">${dtt(set.seen)}</span>`:'<span class="pill p2">No phone has reached this computer yet</span><span class="g mut">This changes as soon as a phone opens the link.</span>')+row('<span>1. Connect the phone to the same Wi-Fi as this computer'+((pc.nets||[]).length?': <b>'+esc(pc.nets.join(', '))+'</b>':'')+'. Turn off mobile data and VPN on the phone while connecting.<br>2. Scan the QR below with the phone camera and open the link.<br>3. In the browser menu tap "Add to Home screen". An Amulya OS icon appears on the phone.</span>')+row('Whose phone is this?'+b('Staff / waiter','qr|staff',qrFor=='staff')+b('Owner / counter','qr|owner',qrFor=='owner'))+row(qrFor=='staff'?'<b>Staff QR:</b> take orders, KOT, kitchen, print bills, items on/off. Cannot remove items, give discounts, take payment, cancel, or see old bills and reports.':'<b>Owner QR:</b> full access. Do not show this to staff.')+pc.links.map((l,i)=>(i?row('If the one above does not work, scan this:'):'')+`<p><img class="qr" src="${l[qrFor]}" alt="QR to connect a phone"><br>${esc(l.t)}</p>`).join('')+(pc.fw===true&&!set.seen?panel('Still not opening?',row('On the phone, open Wi-Fi settings and check that it shows the same network as this computer. A guest Wi-Fi does not work.')+row('If an antivirus such as Quick Heal or McAfee is installed, allow Amulya OS in its firewall.')+row('In the router settings, turn off "AP isolation" or "Client isolation".')+row(b('Allow phones again','fw'))):'')+row('Phones work only while Amulya OS is open on this computer. All devices share the same data.')+row(b('Disconnect all phones, make new QR','newkey')):row('The computer is not on any network. Connect to Wi-Fi first.')+b('Check again','pc'));
+ P['Connect phone']=!pc?wait:pc.remote?far:(pc.links.length?(pc.fw===false?panel('First allow phones on this computer',row('Windows is not letting phones in yet. This is needed only once.')+row(b('Allow phones','fw',1)+'<span class="g">Windows asks for permission. Press Yes.</span>')+(pc.why?row('<span class="g"><b>Windows said:</b> '+esc(pc.why)+'</span>')+row('Scan the QR with the phone once anyway. If it still does not open, allow Amulya OS in the firewall of the antivirus on this computer.'):'')):'')+row(set.seen?`<span class="pill p0">A phone reached this computer</span><span class="mut">${dtt(set.seen)}</span>`:'<span class="pill p2">No phone has reached this computer yet</span><span class="g mut">This changes as soon as a phone opens the link.</span>')+row('<span>1. Connect the phone to the same Wi-Fi as this computer'+((pc.nets||[]).length?': <b>'+esc(pc.nets.join(', '))+'</b>':'')+'. Turn off mobile data and VPN on the phone while connecting.<br>2. Scan the QR below with the phone camera and open the link.<br>3. In the browser menu tap "Add to Home screen". An Amulya OS icon appears on the phone.</span>')+row('Whose phone is this?'+b('Staff / waiter','qr|staff',qrFor=='staff')+b('Owner / counter','qr|owner',qrFor=='owner'))+row(qrFor=='staff'?'<b>Staff QR:</b> take orders, KOT, kitchen, print bills, items on/off. Cannot remove items, give discounts, take payment, cancel, or see old bills and reports.':'<b>Owner QR:</b> full access. Do not show this to staff.')+pc.links.map((l,i)=>(i?row('If the one above does not work, scan this:'):'')+`<p><img class="qr" src="${l[qrFor]}" alt="QR to connect a phone"><br>${esc(l.t)}</p>`).join('')+(pc.fw===true&&!set.seen?panel('Still not opening?',row('On the phone, open Wi-Fi settings and check that it shows the same network as this computer. A guest Wi-Fi does not work.')+row('If an antivirus such as Quick Heal or McAfee is installed, allow Amulya OS in its firewall.')+row('In the router settings, turn off "AP isolation" or "Client isolation".')+row(b('Allow phones again','fw'))):'')+row('Phones work only while Amulya OS is open on this computer and the computer is not asleep. All devices share the same data.')+row(b('Disconnect all phones, make new QR','newkey')):row('The computer is not on any network. Connect to Wi-Fi first.')+b('Check again','pc'));
  P['Printer']=!pc?wait:pc.remote?far:row(`<span class="g">Bill and KOT printer</span><select data-c="pset|printer" aria-label="Printer"><option value="">Ask every time</option>${pc.printers.map(p=>`<option value="${esc(p.name)}" ${p.name==set.printer?'selected':''}>${esc(p.label)}</option>`).join('')}</select>`)+row(`<span class="g">Hotel A4 bill printer</span><select data-c="pset|printerA4" aria-label="A4 printer"><option value="">Ask every time</option>${pc.printers.map(p=>`<option value="${esc(p.name)}" ${p.name==set.printerA4?'selected':''}>${esc(p.label)}</option>`).join('')}</select>`)+row(`<span class="g">Paper width</span><select data-c="pset|paper" aria-label="Paper width">${[80,58].map(n=>`<option ${n==set.paper?'selected':''} value="${n}">${n} mm</option>`).join('')}</select>`)+row(`<span class="g">Print KOT automatically</span>${b(set.autoKot?'On':'Off','autokot',set.autoKot)}`)+row(`<span class="g">Show preview before printing bills and notes</span>${b(set.preview!==false?'On':'Off','pvset',set.preview!==false)}`)+tip('Choose your receipt printer above. KOTs then print straight away; bills show a preview first.')+row(b('Test print','testprint',true))+row('Prints sent from phones also come out on the printer of this computer.');
  return `<div class="cats" style="flex-wrap:wrap">${Object.keys(P).map(k=>b(k,'sec|'+k,k==sec)).join('')}</div><h2>${sec}</h2>`+(P[sec]||'')+tip('Amulya OS '+(set.ver||''));
 },
@@ -872,6 +880,7 @@ document.addEventListener('click',e=>{
  if(a=='kot')return slip(ord(),+y);
  if(a=='kotnow'){if(!t||!(t.nk||[]).length)return;t.kots.push({t:Date.now(),done:false,lines:t.nk});delete t.nk;draw();thenPrint(t.id,t.kots.length-1);return}
  if(a=='print'){if(x)return slip(ord());const fresh=lines().length,o=commit();if(!o)return;draw();thenPrint(o.id,fresh?o.kots.length-1:null,true);return}
+ if(a=='goqr'){tab='Admin';sec='Connect phone';pc=null;scrollTo(0,0);draw();getPc();return}
  if(a=='fw'){allowPhones();return}
  if(a=='sec'&&(x=='Connect phone'||x=='Printer')||a=='pc'){pc=null;getPc()}
  if(a=='pvset'){api('set',{preview:set.preview===false}).catch(()=>toast('Not saved.'));return}
