@@ -89,7 +89,7 @@ function openStore(dir){
     if(!PATH_OK.test(p)||(v!=null&&typeof v!='object'))return{bad:true};
     const cur=docs.get(p);
     if(shut&&(!openMay(p,cur&&cur.v,v)||!editMay(p,cur&&cur.v,v)))return{locked:true};
-    if(staff&&!staffMay(p,cur&&cur.v,v))return{denied:true};
+    if(staff&&!staffMay(p,cur&&cur.v,v,docs))return{denied:true};
     if((cur?cur.r:0)!==(r||0)){no.push(p);continue}
     if(!cur&&v&&p.startsWith('orders/')&&v.status=='open'&&(v.type=='Table'||v.type=='Room')&&orders().some(o=>o.status=='open'&&o.type==v.type&&o.place==v.place))no.push(p);
     if(!cur&&v&&p.startsWith('stays/')&&v.status=='in'&&[...docs].some(([k,d])=>k.startsWith('stays/')&&d.v.status=='in'&&d.v.room==v.room))no.push(p);
@@ -140,7 +140,16 @@ function openMay(p,old,v){
  return true;
 }
 // Staff phones can take orders, but never lower a bill, take payment or touch closed bills.
-function staffMay(p,old,v){
+const RATES={101:1500,102:1200,103:2000,104:2000,105:1700,106:2000};
+// Staff can make a new room entry at the fixed rate. Changing or cancelling it, further payments and check-out stay at the counter.
+function staffStay(v,docs){
+ const c=(docs.get('config/main')||{v:{}}).v,rate=+(c.rates||{})[v.room]||RATES[v.room]||2000,H=v.kind=='Hourly',q=H?1:+v.nights,gst=rate>7500?18:5,pays=v.pays;
+ return v.by=='staff'&&v.status=='in'&&!v.end&&(c.rooms||[]).includes(v.room)&&(H?+v.hours>0:v.kind=='Day-Night'&&Number.isInteger(q)&&q>0&&q<=60)&&+v.rate===rate&&!v.custom&&+v.gst===gst&&Math.abs(+v.inT-Date.now())<2*864e5
+  &&!!String(v.name||'').trim()&&![...docs].some(([k,d])=>k.startsWith('rstate/')&&d.v.room==v.room&&d.v.s)
+  &&Array.isArray(pays)&&pays.every(x=>['Cash','UPI','Prepaid'].includes(x.m)&&x.amt>0)&&pays.reduce((s,x)=>s+x.amt,0)<=Math.round(rate*q*(1+gst/100))}
+function staffMay(p,old,v,docs){
+ if(p.startsWith('stays/'))return!old&&!!v&&staffStay(v,docs);
+ if(p.startsWith('rstate/'))return!!v&&v.s===''&&(!old||old.room==v.room&&old.s!='repair');
  if(p.startsWith('items/'))return!!old&&!!v&&JSON.stringify({...old,on:0})==JSON.stringify({...v,on:0});
  if(!p.startsWith('orders/')||!v)return false;
  if(old&&old.status!='open'){ // only "Ready" in the kitchen
@@ -156,7 +165,7 @@ function staffMay(p,old,v){
 // What a staff phone receives: rooms show only as occupied, never who is staying.
 function forStaff({p,v,r}){
  if(/^(stock|waste|brand|payouts|reviews)\//.test(p))return null;
- if(p=='config/main'&&v){const {hotel,rates,nextInv,rev,...c}=v;return{p,v:{...c,rev:rev&&rev.url?{url:rev.url,bill:rev.bill}:{},hotel:{},rates:{},nextInv:1},r}}
+ if(p=='config/main'&&v){const {hotel,nextInv,rev,...c}=v;return{p,v:{...c,rev:rev&&rev.url?{url:rev.url,bill:rev.bill}:{},hotel:{},nextInv:1},r}}
  if(p.startsWith('stays/'))return v&&v.status=='in'?{p,v:{id:v.id,room:v.room,status:'in',kind:v.kind,inT:v.inT,nights:v.nights,hours:v.hours},r}:{p,v:null,r};
  return{p,v,r};
 }
