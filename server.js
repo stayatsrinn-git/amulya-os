@@ -149,7 +149,9 @@ function staffMay(p,old,v){
  const o=old||{lines:[]},n=k=>(k.lines||[]).reduce((m,l)=>(m[l.id+'@'+l.price]=(m[l.id+'@'+l.price]||0)+l.q,m),{}),a=n(o),b=n(v);
  if(Object.keys(a).some(k=>!(b[k]>=a[k])))return false;
  if((v.lines||[]).some(l=>!(l.q>0)||!(l.price>=0)))return false;
- return['disc','discP','svc','cabin','pack','del','gst','pay'].every(k=>String(o[k]||'')==String(v[k]||'')||(!old&&k=='gst'));
+ // charges may be added or raised from a staff phone; lowering or removing one is for the counter
+ if(!['cabin','pack','del'].every(k=>{const x=+(o[k]||0),y=+(v[k]||0);return y>=x&&y<=10000}))return false;
+ return['disc','discP','svc','gst','pay'].every(k=>String(o[k]||'')==String(v[k]||'')||(!old&&k=='gst'));
 }
 // What a staff phone receives: rooms show only as occupied, never who is staying.
 function forStaff({p,v,r}){
