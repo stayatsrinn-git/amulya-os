@@ -153,6 +153,12 @@ function staffStay(v,docs){
  return v.by=='staff'&&v.status=='in'&&!v.end&&(c.rooms||[]).includes(v.room)&&(H?+v.hours>0:v.kind=='Day-Night'&&Number.isInteger(q)&&q>0&&q<=60)&&+v.rate===rate&&!v.custom&&+v.gst===gst&&Math.abs(+v.inT-Date.now())<2*864e5
   &&!!String(v.name||'').trim()&&![...docs].some(([k,d])=>k.startsWith('rstate/')&&d.v.room==v.room&&d.v.s)
   &&Array.isArray(pays)&&pays.every(x=>['Cash','UPI','Prepaid'].includes(x.m)&&x.amt>0)&&pays.reduce((s,x)=>s+x.amt,0)<=Math.round(rate*q*(1+gst/100))}
+function paidRight(v,docs){
+ const c=(docs.get('config/main')||{v:{}}).v,ok=[...(c.pays||[]),'Pending'],sub=v.lines.reduce((s,l)=>s+l.q*l.price,0),less=Math.min(sub,v.discP?sub*Math.min(100,+v.disc||0)/100:+v.disc||0);
+ if(+(v.gst||0)!=+(c.gst||0)&&!docs.has('orders/'+v.id))return false;
+ const net=sub-less+(sub-less)*(+v.svc||0)/100+['cabin','pack','del'].reduce((s,k)=>s+(+v[k]||0),0),total=Math.round(net*(1+(+v.gst||0)/100));
+ if(!v.pays)return ok.includes(v.pay);
+ return Array.isArray(v.pays)&&v.pays.length>1&&v.pays.every(x=>ok.includes(x.m)&&x.amt>0)&&v.pay==v.pays.map(x=>x.m).join(' + ')&&Math.abs(v.pays.reduce((s,x)=>s+x.amt,0)-total)<.01}
 function staffMay(p,old,v,docs){
  if(p.startsWith('stays/'))return!old&&!!v&&staffStay(v,docs);
  if(p.startsWith('rstate/'))return!!v&&v.s===''&&(!old||old.room==v.room&&old.s!='repair');
@@ -160,13 +166,15 @@ function staffMay(p,old,v,docs){
  if(!p.startsWith('orders/')||!v)return false;
  if(old&&old.status!='open'){ // only "Ready" in the kitchen
   const f=o=>JSON.stringify({...o,kots:(o.kots||[]).map(k=>({...k,done:0}))});return f(old)==f(v)}
- if(v.status!='open'||v.pays)return false;
+ // a staff phone may also close a bill by taking its payment, for exactly the total of the bill
+ const pay=v.status=='settled'&&v.by=='staff'&&!v.online&&!(v.hold||[]).length&&(v.lines||[]).length>0&&paidRight(v,docs);
+ if(!pay&&(v.status!='open'||v.pays))return false;
  const o=old||{lines:[]},n=k=>(k.lines||[]).reduce((m,l)=>(m[l.id+'@'+l.price]=(m[l.id+'@'+l.price]||0)+l.q,m),{}),a=n(o),b=n(v);
  if(Object.keys(a).some(k=>!(b[k]>=a[k])))return false;
  if((v.lines||[]).some(l=>!(l.q>0)||!(l.price>=0)))return false;
  // charges may be added or raised from a staff phone; lowering or removing one is for the counter
  if(!['cabin','pack','del'].every(k=>{const x=+(o[k]||0),y=+(v[k]||0);return y>=x&&y<=10000}))return false;
- return['disc','discP','svc','gst','pay'].every(k=>String(o[k]||'')==String(v[k]||'')||(!old&&k=='gst'));
+ return['disc','discP','svc','gst','pay'].every(k=>String(o[k]||'')==String(v[k]||'')||(!old&&k=='gst')||(pay&&k=='pay'));
 }
 // What a staff phone receives: rooms show only as occupied, never who is staying.
 function forStaff({p,v,r}){
