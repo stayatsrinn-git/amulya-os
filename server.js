@@ -52,6 +52,11 @@ function openStore(dir){
    ['word','tea, chai, coffee, -cold, -ice, -iced, -shake, -frappe','','','Kulhad']]
    .map(([on,k,z,w,n,q=1],i)=>({id:'r'+(i+1),on,k,z,w,s:by(n),q})).filter(r=>r.s);
   docs.set('config/main',{v:{...c3.v,rules},r:++seq})}
+ // added once: napkins go down every day, and tea or coffee sold at 30, 35, 40 or 45 is not served in a kulhad
+ const c4=docs.get('config/main');
+ if(c4&&c4.v.stk==1&&c4.v.rules){const nm=id=>String((docs.get('stock/'+id)||{v:{}}).v.name||'').trim().toLowerCase(),nap=[...docs].find(([p,d])=>p.startsWith('stock/')&&/^(paper )?napkins?$/i.test(String(d.v.name).trim()));
+  const rules=c4.v.rules.map(r=>nm(r.s)=='kulhad'&&!r.x?{...r,x:'30, 35, 40, 45'}:r);if(nap&&!rules.some(r=>r.on=='day'))rules.push({id:'rday1',on:'day',k:'',z:'',w:'',s:nap[1].v.id,q:3});
+  docs.set('config/main',{v:{...c4.v,stk:2,rules},r:++seq})}
  // compact on start, one line per document
  writeSafe(file,[...docs].map(([p,d])=>JSON.stringify([{p,...d}])).join('\n')+'\n');
  let day='',fd=fs.openSync(file,'a');
@@ -65,9 +70,10 @@ function openStore(dir){
  const words=(k,name)=>{const n=norm(name),has=t=>{const w=norm(t);return w.length>0&&w.every(x=>n.includes(x)||n.includes(x+'s'))},l=String(k||'').split(',').map(x=>x.trim());return l.some(x=>x[0]!='-'&&has(x))&&!l.some(x=>x[0]=='-'&&has(x.slice(1)))};
  const uses=v=>{const u={};if(!v||v.status=='cancel'||!(v.lines||[]).length)return u;
   const rules=(docs.get('config/main')||{v:{}}).v.rules||[],parcel=v.type!='Table'&&v.type!='Room';
-  for(const r of rules){const q=+r.q||0;if(!r.s||!(q>0)||(r.w=='parcel'&&!parcel)||(r.w=='dine'&&parcel))continue;
+  for(const r of rules){const q=+r.q||0;if(r.on=='day'||!r.s||!(q>0)||(r.w=='parcel'&&!parcel)||(r.w=='dine'&&parcel))continue;
    if(r.on=='order'){u[r.s]=(u[r.s]||0)+q;continue}
-   for(const l of v.lines){const [id,z='']=String(l.id).split('~');const n=z=='Half'||z=='Full'?0:+(/^\d+$/.test(z)?z:(String(l.name).match(/(\d+)\s*(?:pcs?|pieces?)\b/i)||[])[1]||0),half=n?(n<=8?'Half':'Full'):z||'Full';
+   const skip=String(r.x||'').split(/[^\d.]+/).filter(Boolean).map(Number);
+   for(const l of v.lines){if(skip.includes(+l.price))continue;const [id,z='']=String(l.id).split('~');const n=z=='Half'||z=='Full'?0:+(/^\d+$/.test(z)?z:(String(l.name).match(/(\d+)\s*(?:pcs?|pieces?)\b/i)||[])[1]||0),half=n?(n<=8?'Half':'Full'):z||'Full';
     if(r.z&&r.z!=z&&r.z!=half)continue; // up to 8 pieces counts as Half, more as Full, and an item without sizes as Full
     const it=(docs.get('items/'+id)||{v:{}}).v,cat=l.cat||it.cat;
     const hit=r.on=='cat'?cat==r.k:r.on=='sec'?cat+'~'+(it.sec||'')==r.k:r.on=='item'?id==r.k:r.on=='word'?words(r.k,l.name):false;
@@ -268,7 +274,15 @@ async function start({dir,ui,port=4747,host}){
  const mail=setInterval(pull,60000);setTimeout(pull,3000);
  // the router can give this computer another address after a restart; the old QR is dead then
  const look=()=>{const l=addresses(),m=!!set.phoneIp&&l.length>0&&!l.includes(set.phoneIp);if(m!=info.moved){info.moved=m;cast({set:pub()})}api.awake(Date.now()-info.seen<3*36e5)};
- const beat=setInterval(()=>{look();for(const r of live)r.write(': .\n\n')},20000);
+ // rules for "Every day": once on each day the app is open, never below zero
+ const daily=()=>{const t=new Date(),day=t.getFullYear()+'-'+(t.getMonth()+1)+'-'+t.getDate(),done=set.days||{},R=(store.docs.get('config/main')||{v:{}}).v.rules||[],take={},ids=[];
+  for(const r of R){if(r.on!='day'||!(+r.q>0)||done[r.id]==day||!store.docs.has('stock/'+r.s))continue;ids.push(r.id);take[r.s]=(take[r.s]||0)+ +r.q}
+  if(!ids.length)return;
+  const ch=Object.entries(take).map(([k,n])=>{const d=store.docs.get('stock/'+k),q=+d.v.qty||0;return{p:'stock/'+k,r:d.r,v:{...d.v,qty:q>0?Math.max(0,Math.round((q-n)*1000)/1000):q}}}).filter(c=>c.v.qty!==store.docs.get(c.p).v.qty);
+  if(ch.length){const c=store.commit(ch);if(!c.ok)return;cast({ch:c.ok})}
+  set.days={...Object.fromEntries(R.filter(r=>done[r.id]).map(r=>[r.id,done[r.id]])),...Object.fromEntries(ids.map(i=>[i,day]))};keep()};
+ daily();
+ const beat=setInterval(()=>{look();daily();for(const r of live)r.write(': .\n\n')},20000);
  await new Promise((ok,no)=>{let n=0;/* the same address first: right after an update the old copy may still be closing */srv.on('error',e=>{if(e.code=='EADDRINUSE'&&n++<16)setTimeout(()=>srv.listen(port+Math.max(0,n-8),host||'0.0.0.0'),n<=8?500:0);else no(e)});srv.on('listening',ok);srv.listen(port,host||'0.0.0.0')});
  const api={staffUrl:()=>`http://127.0.0.1:${srv.address().port}/?k=${set.staff}`,url:()=>`http://127.0.0.1:${srv.address().port}/?k=${set.key}`,settings:()=>set,print:async()=>({ok:false}),pdf:async()=>Buffer.alloc(0),install(){},check(){},updState(s){info.upd=s;cast({set:pub()})},version(v){info.ver=v},updateReady(v){try{store.snap('update-'+String(v).replace(/[^\w.-]/g,''))}catch{}info.update=v;cast({set:pub()})},printers:async()=>[],awake(){},net:async()=>({}),allowPhones:async()=>({fw:false}),stop(){clearInterval(beat);clearInterval(mail);srv.close();srv.closeAllConnections();store.close()}};
  return api;
