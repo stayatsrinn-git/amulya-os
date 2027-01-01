@@ -236,7 +236,9 @@ const bkCalc=()=>({...bk,gst:gstOf(bk.rate)});
 const bkTot=()=>{if(!bk.kind)return '<p class="mut">Choose Hourly or Day-Night first.</p>';const s=bkCalc();return `<div class="tot"><span class="mut">${bk.kind=='Hourly'?(bk.hours||'?')+' hours, full booking':qty(s)+(qty(s)>1?' nights × ':' night × ')+rs(s.rate)} = ${rs(base(s))}<br>GST ${s.gst}% ${rs(2*tax(s))}<br>Check-out ${bk.kind=='Hourly'?(bk.hours?dtt(outAt(s)):'enter hours'):dt(outAt(s))}</span><b>${rs(stotal(s))}</b></div>`};
 // amounts typed by hand stay; the first chosen method left blank takes the rest of the bill
 const payCalc=()=>{const k=HP.filter(m=>m in bk.pm),t=stotal(bkCalc()),own=k.reduce((s,m)=>s+(+bk.pm[m]||0),0),auto=k.find(m=>bk.pm[m]==='');return Object.fromEntries(k.map(m=>[m,bk.pm[m]===''?(m==auto?Math.max(0,t-own):0):+bk.pm[m]||0]))};
-const payLine=()=>{const t=stotal(bkCalc()),p=Object.values(payCalc()).reduce((a,x)=>a+x,0);return `<div class="tot"><span class="mut">Received ${rs(p)} of ${rs(t)}</span><b>${p>t?'Extra '+rs(p-t):'Pending '+rs(t-p)}</b></div>`};
+const payLine=()=>{const t=stotal(bkCalc()),p=bk.eid?bk.ep.reduce((a,x)=>a+(+x.amt||0),0):Object.values(payCalc()).reduce((a,x)=>a+x,0);return `<div class="tot"><span class="mut">Received ${rs(p)} of ${rs(t)}</span><b>${p>t?'Extra '+rs(p-t):'Pending '+rs(t-p)}</b></div>`};
+// while editing a booking each payment keeps its own day; its mode and amount can be corrected
+const payEdit=()=>panel('Payment',(bk.ep.length?tip('Change how each payment was made, or its amount.'):tip('No payment received yet.'))+bk.ep.map((p,i)=>row(`<span class="g">${dt(p.t)}<br><span class="mut">₹</span> <input type="number" min="0" step="any" data-c="bp|#${i}" value="${esc(p.amt)}" aria-label="Amount" style="width:120px"></span>${HP.map(m=>b(m,'bem|'+i+'|'+m,p.m==m)).join('')}${b('Remove','bed|'+i)}`)).join('')+`<div class="btns">${b('+ Add payment','bea')}</div><div id="bkpay">${payLine()}</div>`);
 const bkSync=()=>{$('bktot').innerHTML=bkTot();if($('bkpay')){const c=payCalc();document.querySelectorAll('[data-c^="bp|"]').forEach(e=>{const m=e.dataset.c.slice(3);if(e!=document.activeElement&&bk.pm[m]==='')e.value=c[m]});$('bkpay').innerHTML=payLine()}};
 const idSel=(c,v)=>`<label>ID<select data-c="${c}">${['Aadhaar','Driving Licence','Voter ID','Passport'].map(x=>`<option ${x==v?'selected':''}>${x}</option>`).join('')}</select></label>`;
 function words(n){const a=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'],b=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
@@ -373,7 +375,7 @@ Entry(){
  panel('Guest',`<div class="step"><span>Number of people</span>${b('−','bppl|-1')}<b>${bk.people}</b>${b('+','bppl|1')}</div><div class="fm">${bf('Name *','name')}${bf('Phone *','phone','tel')}${idSel('bk|idType',bk.idType)}${bf('ID number','idNo','text','Full number','maxlength="24" autocomplete="off"')}<label>Booked via<select data-c="bk|via">${[...new Set([...S.via,bk.via])].map(x=>`<option ${x==bk.via?'selected':''}>${esc(x)}</option>`).join('')}</select></label></div>${bk.g.slice(0,bk.people-1).map((g,i)=>`<div class="gst2"><h2>Guest ${i+2}</h2><div class="fm"><label>Name<input data-c="bg|${i}|name" value="${esc(g.name)}"></label>${idSel('bg|'+i+'|idType',g.idType)}<label>ID number<input data-c="bg|${i}|idNo" value="${esc(g.idNo)}" placeholder="Full number" maxlength="24" autocomplete="off"></label></div></div>`).join('')}${tip('The full ID number is saved with the booking. '+(S.fullId?'It is also printed on the bill.':'The bill shows only the last 4 digits.'))}`)+
  panel('Company bill (optional)',`<div class="fm">${bf('Company name','company')}${bf('Company GST number','cgst','text','15 characters','maxlength="15"')}${bf('Company address','caddr')}</div>`)+
  panel('Time and rate',`<div class="fm">${bf('Check-in','inT','datetime-local')}${bk.kind=='Hourly'?bf('Hours *','hours','number','','min="1" step="1"'):bk.kind?bf('Nights *','nights','number','','min="1" step="1"'):''}</div><div class="btns">${b('Room rate '+rs(rateOf(bk.room)),'brate|0',!bk.custom)}${b('Custom rate','brate|1',bk.custom)}${bk.custom?`<input data-c="bk|rate" type="number" min="0" value="${esc(bk.rate)}" aria-label="Custom rate" style="width:150px">`:''}</div><div id="bktot">${bkTot()}</div>`)+
- (bk.eid?'':panel('Payment',tip('Choose one or more. With more than one, type each amount.')+`<div class="btns">${HP.map(p=>b(p,'bm|'+p,p in bk.pm)).join('')}${b('Pending','bm|',bk.later)}</div>${Object.keys(bk.pm).length?`<div class="py">${(c=>HP.filter(m=>m in bk.pm).map(m=>`<label>${m} ₹<input type="number" min="0" step="any" data-c="bp|${m}" value="${bk.pm[m]===''?c[m]:esc(bk.pm[m])}"></label>`).join(''))(payCalc())}</div>`:''}<div id="bkpay">${payLine()}</div>`))+
+ (bk.eid?payEdit():panel('Payment',tip('Choose one or more. With more than one, type each amount.')+`<div class="btns">${HP.map(p=>b(p,'bm|'+p,p in bk.pm)).join('')}${b('Pending','bm|',bk.later)}</div>${Object.keys(bk.pm).length?`<div class="py">${(c=>HP.filter(m=>m in bk.pm).map(m=>`<label>${m} ₹<input type="number" min="0" step="any" data-c="bp|${m}" value="${bk.pm[m]===''?c[m]:esc(bk.pm[m])}"></label>`).join(''))(payCalc())}</div>`:''}<div id="bkpay">${payLine()}</div>`))+
  `<div class="btns">${big(bk.eid?'Save changes':'Confirm booking','checkin')}${b('Back','tab|Rooms')}</div>`;
 },
 Stay(){
@@ -402,7 +404,10 @@ function hotelClick(a,x,y){
  if(a=='brate'){bk.custom=x=='1';if(!bk.custom)bk.rate=rateOf(bk.room);draw();return true}
  if(a=='bppl'){bk.people=Math.min(12,Math.max(1,bk.people+ +x));while(bk.g.length<bk.people-1)bk.g.push({name:'',idType:'Aadhaar',idNo:''});draw();return true}
  if(a=='bm'){if(!x){bk.pm={};bk.later=!bk.later}else{bk.later=false;if(x in bk.pm)delete bk.pm[x];else bk.pm[x]=''}draw();return true}
- if(a=='hedit'){bk={...newBk(s.room),...JSON.parse(JSON.stringify(s)),eid:s.id,people:heads(s),g:guests(s)};delete bk.pays;while(bk.g.length<bk.people-1)bk.g.push({name:'',idType:'Aadhaar',idNo:''});tab='Entry';scrollTo(0,0);draw();return true}
+ if(a=='bem'){bk.ep[x].m=y;draw();return true}
+ if(a=='bed'){bk.ep.splice(x,1);draw();return true}
+ if(a=='bea'){bk.ep.push({t:Date.now(),amt:Math.max(0,stotal(bkCalc())-bk.ep.reduce((a,p)=>a+(+p.amt||0),0))||'',m:''});draw();return true}
+ if(a=='hedit'){bk={...newBk(s.room),...JSON.parse(JSON.stringify(s)),eid:s.id,people:heads(s),g:guests(s)};bk.ep=bk.pays||[];delete bk.pays;while(bk.g.length<bk.people-1)bk.g.push({name:'',idType:'Aadhaar',idNo:''});tab='Entry';scrollTo(0,0);draw();return true}
  if(a=='checkin'){const no=m=>(toast(m),true);
   if(!bk.kind)return no('Choose Hourly or Day-Night.');if(!bk.name.trim())return no('Enter the guest name.');if(String(bk.phone).replace(/\D/g,'').length<10)return no('Enter the full phone number.');
   if(bk.kind=='Hourly'&&!(+bk.hours>0))return no('Enter the number of hours.');if(bk.kind=='Day-Night'&&!(+bk.nights>0))return no('Enter the number of nights.');if(!(+bk.rate>0))return no('Enter the room rate.');
@@ -410,7 +415,8 @@ function hotelClick(a,x,y){
   if(bad>=0)return no((bad?'Guest '+(bad+1)+': ':'')+'Aadhaar number must have 12 digits.');
   const cg=bk.cgst.trim().toUpperCase();if(cg&&!/^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/.test(cg))return no('The company GST number does not look right.');
   const f={room:bk.room,kind:bk.kind,name:bk.name.trim(),phone:String(bk.phone).trim(),idType:bk.idType,idNo:String(bk.idNo||'').trim(),people:bk.people,g,via:bk.via,company:bk.company.trim(),cgst:cg,caddr:bk.caddr,inT:+bk.inT,nights:Math.round(+bk.nights)||1,hours:+bk.hours||0,rate:+bk.rate,custom:bk.custom,gst:gstOf(bk.rate),...(boss()?{}:{by:'staff'})};
-  if(bk.eid){const o=S.stays.find(s=>s.id==bk.eid);(o.edits=o.edits||[]).push({t:Date.now(),was:stotal(o)});Object.assign(o,f);stayId=o.id;bk=null;tab='Stay';toast('Booking updated.',1);return stop()}
+  if(bk.eid){const o=S.stays.find(s=>s.id==bk.eid),ep=bk.ep.map(p=>({...p,amt:+p.amt||0})).filter(p=>p.amt>0),sum=ep.reduce((a,p)=>a+p.amt,0);if(ep.some(p=>!p.m))return no('Choose Cash, UPI or Prepaid for the payment.');if(sum>paidOf(o)&&sum>stotal(f))return no('Payment is more than the total.');
+   const ch=JSON.stringify(ep)!=JSON.stringify(o.pays||[]);(o.edits=o.edits||[]).push({t:Date.now(),was:stotal(o),...(ch?{pays:o.pays||[]}:{})});Object.assign(o,f);if(ch)o.pays=ep;stayId=o.id;bk=null;tab='Stay';toast('Booking updated.',1);return stop()}
   const pc=payCalc(),amt=Object.values(pc).reduce((a,x)=>a+x,0);if(!Object.keys(pc).length&&!bk.later)return no('Choose Cash, UPI, Prepaid or Pending.');if(amt>stotal(f))return no('Payment is more than the total.');
   if(stayIn(bk.room))return no('This room has just been booked.');
   const n={id:uid(),t:Date.now(),status:'in',inv:0,pays:Object.entries(pc).filter(x=>x[1]>0).map(([m,amt])=>({t:Date.now(),amt,m})),...f},was=bk;S.stays.push(n);setSt(n.room,'');bk=null;stayId=n.id;tab=boss()?'Stay':'Rooms';scrollTo(0,0);draw();
@@ -774,7 +780,7 @@ const calm=()=>{dirty=true;setTimeout(()=>{if(!dirty)return;const e=document.act
  if(tab!='Order'||!/^(cabin|pack|del|disc|svc|cust)$/.test(c||'')||e.value!=e.defaultValue)return redraw();
  dirty=false;draw();const n=$('side')&&$('side').querySelector(`[data-c="${c}"]`);if(n){n.focus();if(n.type=='number')n.select()}},300)};
 const poIn=(c,v)=>{if(!po)return;po[c.slice(3)]=v;if($('poi'))$('poi').innerHTML=poInfo()};
-const bkIn=(c,v)=>{if(!bk)return;const [k,x,f]=c.split('|');if(k=='bg'){if(bk.g[x])bk.g[x][f]=v}else if(x in bk.pm){bk.pm[x]=v;bkSync()}};
+const bkIn=(c,v)=>{if(!bk)return;const [k,x,f]=c.split('|');if(k=='bg'){if(bk.g[x])bk.g[x][f]=v}else if(x[0]=='#'){const p=(bk.ep||[])[+x.slice(1)];if(p){p.amt=v;bkSync()}}else if(x in bk.pm){bk.pm[x]=v;bkSync()}};
 document.addEventListener('change',e=>{
  const el=e.target,c=el.dataset.c;if(!c)return;
  if(c.startsWith('bk|')){if(!bk)return;const k=c.slice(3);if(k=='inT'){const t=+new Date(el.value);if(t)bk.inT=t}else bk[k]=el.value;if($('bktot'))bkSync();return}
