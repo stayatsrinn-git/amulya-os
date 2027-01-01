@@ -283,13 +283,13 @@ async function start({dir,ui,port=4747,host}){
  // the router can give this computer another address after a restart; the old QR is dead then
  const look=()=>{const l=addresses(),m=!!set.phoneIp&&l.length>0&&!l.includes(set.phoneIp);if(m!=info.moved){info.moved=m;cast({set:pub()})}api.awake(Date.now()-info.seen<3*36e5)};
  // The owner asked for this once: on 1 January 2027 every closed order, bill, booking and online payout from before that day goes, and numbers start from 001.
- // Open orders and guests still in their rooms stay and get the first numbers. The mark is kept in the settings, so it never runs again, also not after a backup is restored.
+ // Open orders, guests still in their rooms and anything made since that day stay and get the first numbers, in order. The mark is kept in the settings, so it never runs again, also not after a backup is restored.
  const CUT=+new Date(2027,0,1);
  const newYear=()=>{if(set.fresh2027||Date.now()<CUT)return;
   const D=[...store.docs],on=(p,v)=>(p.startsWith('orders/')&&v.status=='open')||(p.startsWith('stays/')&&v.status=='in'),when=(p,v)=>+(p.startsWith('orders/')?v.end||v.t:v.t)||0;
   const old=D.filter(([p,d])=>/^(orders|stays|payouts)\//.test(p)&&!on(p,d.v)&&when(p,d.v)<CUT),ch=old.map(([p,d])=>({p,v:null,r:d.r}));
   if(old.length){
-   for(const [k,f] of [['orders/','no'],['stays/','inv']]){const left=D.filter(([p,d])=>p.startsWith(k)&&!old.some(o=>o[0]==p));if(left.every(([p,d])=>on(p,d.v)))left.sort((a,b)=>a[1].v.t-b[1].v.t).forEach(([p,d],i)=>{if(d.v[f]!=i+1)ch.push({p,r:d.r,v:{...d.v,[f]:i+1}})})}
+   for(const [k,f] of [['orders/','no'],['stays/','inv']]){const left=D.filter(([p,d])=>p.startsWith(k)&&!old.some(o=>o[0]==p));left.sort((a,b)=>a[1].v.t-b[1].v.t).forEach(([p,d],i)=>{if(d.v[f]!=i+1)ch.push({p,r:d.r,v:{...d.v,[f]:i+1}})})}
    const c=store.docs.get('config/main');if(+c.v.nextInv!=1)ch.push({p:'config/main',v:{...c.v,nextInv:1},r:c.r});
    const r=store.commit(ch,false,false,true);if(!r.ok)return;cast({ch:r.ok})}
   set.fresh2027=1;keep()};
