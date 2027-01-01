@@ -76,7 +76,7 @@ function fresh(){
  return{name:'Amulya',address:'',gstin:'',gst:0,pays:['UPI','Cash'],cats:['Chinese','Continental','Beverages'],items,
  types:[{name:'Table',com:0},{name:'Room',com:0},{name:'Takeaway',com:0},{name:'Swiggy',com:0},{name:'Zomato',com:0}],
  tables:Array.from({length:20},(_,i)=>String(i+1)),rooms:['101','102','103','104','105','106'],
- hotel:{name:'',address:'',phone:'',email:'',gstin:''},rates:{},via:['Direct (Walk-in)','Mera Hotel','OYO','Booking.com'],fullId:false,nextInv:1,stk:1,rules:[],rev:{},stays:[],reviews:[],rstate:[],brand:[],slips:[],stock:[],waste:[],payouts:[],orders:[],nid:1000,no:1};
+ hotel:{name:'',address:'',phone:'',email:'',gstin:''},rates:{},via:['Direct (Walk-in)','Mera Hotel','OYO','Booking.com'],fullId:false,nextInv:1,stk:1,mrg:1,rules:[],rev:{},stays:[],reviews:[],rstate:[],brand:[],slips:[],stock:[],waste:[],payouts:[],orders:[],nid:1000,no:1};
 }
 let S={...fresh(),items:[]},last={},ready=0,pc=null,qrFor='staff',set={},armed='',dirty=false;
 let cur=null,carts={},notes={},move=false,tab='Home',cat='*',find='',span='60 min',role='owner',type='Table',place='',range='Today',sec='Menu items';
@@ -128,7 +128,7 @@ const text=o=>o.lines.map(l=>l.q+'× '+esc(l.name)).join(', ');
 const where=o=>esc(o.type+(o.place?' '+o.place:''));
 const toast=(m,good)=>{const t=$('toast');t.className=good?'good':'';t.textContent=m;t.hidden=false;clearTimeout(t.h);t.h=setTimeout(()=>t.hidden=true,3500)};
 const COLS=['items','orders','stock','waste','stays','rstate','brand','slips','payouts','reviews'];
-const CONF=['name','address','gstin','gst','pays','cats','types','tables','rooms','hotel','rates','via','nextInv','fullId','stk','rules','rev'];
+const CONF=['name','address','gstin','gst','pays','cats','types','tables','rooms','hotel','rates','via','nextInv','fullId','stk','mrg','rules','rev'];
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function docs(){const m={};m['config/main']=JSON.stringify(Object.fromEntries(CONF.map(k=>[k,S[k]])));COLS.forEach(c=>S[c].forEach(x=>{if(!x.id)x.id=uid();m[c+'/'+x.id]=JSON.stringify(x)}));return m}
 // Only what changed is sent. The PC refuses a change made on an old copy, so two devices never overwrite each other.
@@ -455,145 +455,6 @@ const isLow=s=>+s.min>0&&+s.qty<=+s.min,UNITS=['kg','gram','litre','ml','pcs','p
 function stockList(){const q=sq.trim().toLowerCase();let g='';
  return (o=>S.stock.slice().sort((x,y)=>o.indexOf(x.grp||'Other items')-o.indexOf(y.grp||'Other items')))([...new Set(S.stock.map(s=>s.grp||'Other items'))]).filter(s=>q?(s.name+' '+(s.sup||'')).toLowerCase().includes(q):!sgr||(sgr=='low'?isLow(s):(s.grp||'Other items')==sgr)).map(s=>{const i=s.id,h=s.grp||'Other items',t=h!=g&&sgr!=h?`<h2>${esc(h)}</h2>`:'';g=h;const f=(l,k)=>`<label class="sf">${l}<input type="number" min="0" step="any" data-c="s|${i}|${k}" value="${+s[k]||''}" placeholder="0"></label>`;
   return t+row(`<span class="g">${inp(s.name,'s|'+i+'|name','text','Item')}${isLow(s)?'<b>Low stock</b>':+s.qty<0?'<b>Enter how much you have</b>':''}</span>${f('In stock','qty')}<label class="sf">Unit<select data-c="s|${i}|unit">${[...new Set([s.unit||'',...UNITS])].map(u=>`<option ${u==(s.unit||'')?'selected':''}>${u}</option>`).join('')}</select></label>${f('Minimum','min')}${f('Rate ₹','rate')}<label class="sf sp">Supplier no.<input type="text" inputmode="tel" maxlength="60" data-c="s|${i}|sup" value="${esc(s.sup||'')}" placeholder="Phone"></label>${b('+ Received','rcv|'+i,rcv==i)}${b('1 wasted','waste|'+i)}${b('Remove','delstock|'+i)}${rcv==i?`<div class="rcv"><span>How much came in?</span><input id="rq2" type="number" min="0" step="any" aria-label="Quantity received"><span>${esc(s.unit||'')}</span>${b('Add to stock','rcvok|'+i,1)}</div>`:''}`,isLow(s)?'low':'')}).join('')||row('No items here.')}
-// Items sold on Zomato (Z) and Swiggy (S): name, kind, rate or rates by size (0 = not known), source, other names
-const MENU=[["Purvanchal Special Chicken Bhaat Box","Main",229,"Z"],
-["Chicken Chilli with Fried Rice","Combo",169,"Z"],
-["Pizza & Pasta Combo","Combo",249,"Z",["Pizza Pasta"]],
-["Classic Veg Burger","Burger",85,"Z",["Veg Burger"]],
-["Cheese Loaded Veg Burger","Burger",105,"Z",["Cheese Burger","Veg Cheese Burger"]],
-["Paneer Cheese Melt Burger","Burger",119,"Z",["Paneer Cheese Burger"]],
-["Veg Grilled Sandwich","Sandwich",89,"Z",["Veg Sandwich","Grilled Sandwich","Veg Sandwich Special"]],
-["Veg Cheese Grilled Sandwich","Sandwich",99,"Z",["Cheese Sandwich","Veg Cheese Sandwich"]],
-["Classic Masala Maggi","Maggi",105,"Z",["Masala Maggi"]],
-["Cheese Corn Maggi","Maggi",155,"Z",["Corn Cheese Maggi"]],
-["Butter Masala Maggi","Maggi",115,"Z"],
-["White Sauce Creamy Pasta","Pasta",175,"Z",["White Sauce Pasta"]],
-["Red Chilli Pasta","Pasta",189,"Z",["Red Sauce Pasta"]],
-["Veg Noodles","Noodle",{"Half":149,"Full":209},"Z"],
-["Veg Hakka Noodles","Noodle",{"Half":149,"Full":209},"Z"],
-["Paneer Noodles","Noodle",{"Half":159,"Full":219},"Z"],
-["Egg Noodles","Noodle",{"Half":159,"Full":219},"Z"],
-["Chicken Noodles","Noodle",{"Half":159,"Full":219},"Z"],
-["Veg Fried Rice","Rice",{"Half":125,"Full":169},"Z"],
-["Egg Fried Rice","Rice",{"Half":139,"Full":189},"Z"],
-["Paneer Fried Rice","Rice",{"Half":145,"Full":199},"Z"],
-["Chicken Fried Rice","Rice",{"Half":145,"Full":199},"Z"],
-["Manchurian Fried Rice","Rice",{"Half":145,"Full":199},"Z",["Veg Manchurian Rice","Veg Manchurian Fried Rice","Manchurian Rice"]],
-["Chicken Triple Rice","Rice",199,"Z"],
-["Sweet Corn Fried Rice","Rice",{"Half":145,"Full":199},"Z",["Corn Fried Rice"]],
-["The Shroom Bowl","Rice",139,"Z"],
-["Garden Fresh Primavera Pizza","Pizza",{"Small":149,"Medium":229},"Z"],
-["Corn & Cream Delight Pizza","Pizza",{"Small":169,"Medium":229},"Z"],
-["Four Cheese Indulgence Pizza","Pizza",{"Small":199,"Medium":229},"Z"],
-["Cheese Burst Signature Pizza","Pizza",{"Small":219,"Medium":319},"Z"],
-["Cheesy Delight Pizza","Pizza",{"Small":199,"Medium":269},"Z"],
-["Island Jerk Infusion Pizza","Pizza",{"Medium":199},"Z"],
-["Smoked BBQ Supreme Pizza","Pizza",{"Medium":199},"Z"],
-["Mediterranean Olive Garden Pizza","Pizza",{"Medium":229},"Z"],
-["Peri Peri Inferno Pizza","Pizza",{"Medium":229},"Z"],
-["Classic Veg Pizza","Pizza",{"Small":135,"Medium":179},"Z",["Veg Pizza"]],
-["Sweet Corn Pizza","Pizza",{"Small":135,"Medium":179},"Z"],
-["Onion Special Pizza","Pizza",{"Small":125,"Medium":169},"Z",["Onion Pizza"]],
-["Farmhouse Pizza","Pizza",{"Small":145,"Medium":199},"Z",["Farm House Pizza"]],
-["Farmhouse Cheese Burst Pizza","Pizza",{"Small":159,"Medium":199},"Z",["Farm House Cheese Burst Pizza"]],
-["Margherita Pizza","Pizza",{"Small":149,"Medium":199},"Z"],
-["Capsicum Paneer and Red Paprika Pizza","Pizza",{"Small":145,"Medium":199},"Z"],
-["Cheese Corn Pizza","Pizza",{"Small":145,"Medium":199},"Z"],
-["Veg Paradise Mushroom Pizza","Pizza",{"Small":149,"Medium":199},"Z"],
-["Regular Chicken Pizza","Pizza",{"Small":155,"Medium":219},"Z",["Chicken Pizza"]],
-["Caribbean Jerk Special Pizza","Pizza",{"Medium":249},"Z"],
-["Peri Peri Chicken Blaze Pizza","Pizza",{"Small":159,"Medium":219},"Z"],
-["Island Fire Signature Pizza","Pizza",{"Small":159,"Medium":219},"Z"],
-["Ultimate Loaded Supreme Pizza","Pizza",{"Small":159,"Medium":219},"Z"],
-["Volcano Chilli Cheese Pizza","Pizza",{"Small":159,"Medium":259},"Z"],
-["Green Chilli Paneer Pizza","Pizza",{"Small":159,"Medium":219},"Z"],
-["Classic French Fries","Fries",109,"Z",["French Fry","Salted French Fry","Salted Fries"]],
-["Peri Peri Fries","Fries",119,"Z",["Peri Peri French Fry"]],
-["Fries With Cheese Dip","Fries",129,"Z",["Cheese Dip Fries","Cheese Fries"]],
-["Cold Coffee","Shake",105,"Z"],
-["Chocolate Shake","Shake",135,"Z"],
-["Kitkat Shake","Shake",135,"Z",["Kit Kat Shake"]],
-["Oreo Shake","Shake",135,"Z"],
-["Strawberry Shake","Shake",109,"Z"],
-["Banana Shake","Shake",119,"Z"],
-["Mango Shake","Shake",109,"Z"],
-["Pineapple Shake","Shake",109,"Z"],
-["Butterscotch Shake","Shake",109,"Z"],
-["Litchi Shake","Shake",69,"Z"],
-["Onion Pakoda (8 Pieces)","Snack",135,"Z",["Pyaz Pakoda","Onion Pakora","Pyaz Pakora"]],
-["Paneer Pakoda (8 Pieces)","Snack",155,"Z",["Paneer Pakora"]],
-["Chicken Fry (250 gm)","Snack",179,"Z"],
-["Tea-Time Crunch Combo","Combo",229,"Z"],
-["Cheese Lover Fry Combo","Combo",249,"Z"],
-["Crispy Veg Delight Combo","Combo",249,"Z"],
-["Crispy Non-Veg Bite Combo","Combo",269,"Z"],
-["Honey Chilli Potato","Starter",{"Half":135,"Full":0},"S+Z"],
-["Chilli Potato","Starter",{"Half":135,"Full":0},"S+Z"],
-["Veg Manchurian","Starter",{"Half":149,"Full":0},"S+Z",["Veg Manchurian Gravy","Manchurian"]],
-["Paneer Manchurian","Starter",{"Half":135,"Full":0},"S+Z"],
-["Paneer Chilli","Starter",{"Half":135,"Full":0},"S+Z"],
-["Pepper Corn Chilli","Starter",{"Half":130,"Full":0},"S+Z",["Paper Corn Chilli","Corn Pepper","Pepper Corn","Paper Corn"]],
-["Crispy Corn Chilli","Starter",169,"Z",["Crispy Corn","Corn Chilli"]],
-["Mushroom Chilli","Starter",{"Half":135,"Full":0},"S+Z",["Mushroom Chilli Gravy"]],
-["Crispy Chilli Baby Corn","Starter",{"Half":149,"Full":0},"S+Z",["Crispy Baby Corn","Baby Corn Chilli"]],
-["Mushroom Crispy Corn","Starter",{"Half":149,"Full":0},"S+Z",["Crispy Corn Mushroom"]],
-["Paneer 65","Starter",159,"Z"],
-["Chicken Chilli","Starter",{"Half":149,"Full":0},"S+Z"],
-["Chicken Manchurian","Starter",{"Half":149,"Full":0},"S+Z"],
-["Garlic Chicken","Starter",{"Half":149,"Full":0},"S+Z"],
-["Chicken 65","Starter",169,"Z"],
-["Veg Roll","Roll",89,"Z"],
-["Paneer Roll","Roll",99,"Z"],
-["Egg Roll","Roll",{"1 Egg":79,"2 Eggs":99},"Z"],
-["Chicken Roll","Roll",99,"Z"],
-["Chicken Egg Roll","Roll",89,"Z"],
-["Chicken Curry","Main",199,"Z"],
-["Desi Matar Paneer","Main",189,"Z"],
-["Mushroom Fried Rice","Rice",{"Half":149,"Full":0},"S"],
-["Chicken Schezwan Rice","Rice",{"Half":159,"Full":0},"S",["Chicken Schezwan Fried Rice"]],
-["Steamed Rice","Main",70,"S",["Plain Rice"]],
-["Jeera Rice","Main",130,"S"],
-["Mushroom Manchurian","Starter",{"Half":149,"Full":0},"S",["Mushroom Manchurian Gravy"]],
-["Mushroom 65","Starter",150,"S"],
-["Sweet Corn With Mushroom Chilli","Starter",149,"S"],
-["Paneer Sandwich","Sandwich",105,"S",["Paneer Sandwich Special"]],
-["Paneer Cheese Sandwich","Sandwich",105,"S"],
-["Chicken Sandwich","Sandwich",139,"S"],
-["Chicken Cheese Sandwich","Sandwich",180,"S"],
-["Veg Melted Cheese Sandwich","Sandwich",139,"S"],
-["Paneer Burger","Burger",125,"S"],
-["Double Cheese Burger","Burger",119,"S"],
-["Mix Sauce Pasta","Pasta",170,"S",["Mixed Sauce Pasta"]],
-["Cheese Overload Pizza","Pizza",{"Small":159,"Medium":0},"S"],
-["Onion Cheese Pizza","Pizza",{"Small":139,"Medium":0},"S"],
-["Tomato Cheese Pizza","Pizza",{"Small":139,"Medium":0},"S"],
-["Golden Special Pizza","Pizza",139,"S"],
-["Veg Manchurian With Noodles Or Rice","Combo",160,"S"],
-["Paneer Chilli With Noodles Or Rice","Combo",160,"S"],
-["Chicken Chilli With Noodles Or Rice","Combo",169,"S"],
-["Chicken Manchurian Combo","Combo",169,"S",["Chicken Manchurian Combo Pack"]],
-["Paneer Manchurian Combo","Combo",149,"S",["Combo For Paneer Manchurian"]],
-["Makhni Paneer Pizza, Blueberry Mojito, Choco Lava Cake Combo","Combo",685,"S"]];
-// where a kind of item goes: the first category that exists, or the last name as a new one
-const KIND={Noodle:['Noodles','Chinese'],Rice:['Rice','Fried Rice','Chinese'],Starter:['Starters','Chinese'],Pizza:['Pizza','Continental'],Pasta:['Pasta','Continental'],Burger:['Burger','Continental'],Sandwich:['Sandwich','Continental'],Maggi:['Maggi','Snacks'],Fries:['Fries','Snacks'],Snack:['Snacks'],Shake:['Shakes','Beverages'],Roll:['Rolls'],Main:['Main Course','Indian','Main Course'],Combo:['Combos','Combo','Combos']};
-const sng=w=>({noodles:'noodle',fries:'fry',chilly:'chilli',chili:'chilli',chillies:'chilli',chilles:'chilli',maggie:'maggi',corns:'corn',pakora:'pakoda',veggie:'veg',vegetable:'veg',with:'',and:'',the:'',or:'',of:''})[w]??(w.length>4&&w.endsWith('s')?w.slice(0,-1):w);
-const wds=t=>String(t).toLowerCase().replace(/\([^)]*\)/g,' ').split(/[^a-z0-9]+/).map(sng).filter(w=>w&&w!='1'&&w!='2').sort();
-const near=(a,b)=>{if(a==b)return true;if(/\d/.test(a+b)||Math.min(a.length,b.length)<5||Math.abs(a.length-b.length)>1)return false;let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const q=[i];for(let j=1;j<=b.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]!=b[j-1]));p=q}return p[b.length]<=(Math.min(a.length,b.length)>6?2:1)};
-const same=(a,b)=>{if(a.length!=b.length)return false;const l=[...b];return a.every(w=>{const i=l.findIndex(x=>near(w,x));if(i<0)return false;l.splice(i,1);return true})};
-const FILL=['classic','special','veg','style','gravy','dry','grilled','regular','loaded','creamy','sauce','fresh','crispy','masala','salted','french'];
-const alike=(a,b)=>{const [s,l]=a.length<b.length?[a,b]:[b,a],r=[...l];if(!s.length||l.length-s.length>2||!s.every(w=>{const i=r.findIndex(x=>near(w,x));if(i<0)return false;r.splice(i,1);return true}))return false;return r.length>0&&r.every(w=>FILL.includes(w))};
-let mSkip=null,mShow=false;
-function mergeList(){const have=S.items.map(i=>({i,w:wds(i.name)}));
- return MENU.map(([name,kind,rate,src,al],n)=>{const k=[name,...(al||[])].map(wds),hit=have.find(h=>k.some(w=>same(w,h.w))),maybe=!hit&&have.find(h=>k.some(w=>alike(w,h.w)));return{n,name,kind,rate,src,hit:hit&&hit.i,maybe:maybe&&maybe.i}})}
-const catFor=k=>{const l=KIND[k];for(const n of l){const c=S.cats.find(c=>wds(c).join()==wds(n).join());if(c)return c}return l[l.length-1]};
-function mergePage(){const all=mergeList(),l=all.filter(m=>!m.hit),old=all.filter(m=>m.hit),on=S.items.filter(i=>i.src=='online');if(!mSkip)mSkip=new Set(l.filter(m=>m.maybe).map(m=>m.n));
- const pickd=l.filter(m=>!mSkip.has(m.n)),cs=[...new Set(l.map(m=>catFor(m.kind)))];
- return tip('Items on Swiggy and Zomato that are not in your menu. Your own items and rates are never changed. New items are added without a rate: Swiggy and Zomato orders can use them at once, tables and takeaway only after you enter a rate.')+
- `<div class="stats">${stat('Already in your menu',old.length,'Not touched')}${stat('New items',l.length,pickd.length+' chosen')}</div>`+
- (l.length?`<div class="btns">${b('Add '+pickd.length+' items','mgadd',1)}${b('Choose all','mgall|1')}${b('Choose none','mgall|')}</div>`:'')+
- cs.map(c=>panel(esc(c)+(S.cats.includes(c)?'':' (new category)'),l.filter(m=>catFor(m.kind)==c).map(m=>row(`<span class="g"><b>${esc(m.name)}</b><br><span class="mut">${{S:'Swiggy',Z:'Zomato'}[m.src]||'Swiggy and Zomato'}${typeof m.rate=='object'?' · '+Object.keys(m.rate).map(esc).join(' / '):''}</span>${m.maybe?`<br><b style="color:var(--bad,#b42318)">You may already have it as "${esc(m.maybe.name)}"</b>`:''}</span>${b(mSkip.has(m.n)?'Add':'✓ Chosen','mg|'+m.n,!mSkip.has(m.n))}`)).join(''))).join('')+
- (old.length?row(b(mShow?'Hide matched items':'Show the '+old.length+' matched items','mgshow'))+(mShow?panel('',old.map(m=>row(`<span class="g">${esc(m.name)}</span><span>your item: <b>${esc(m.hit.name)}</b></span>`)).join('')):''):'')+
- (on.length?row(`<span class="g">${on.length} items were added from this page.</span>${b('Remove those without a rate','mgundo')}`):'')}
 let sect='',szo='',chg={};
 const secsOf=c=>[...new Set(S.items.filter(i=>i.cat==c&&i.sec).map(i=>i.sec))];
 const secBar=c=>{const l=secsOf(c);if(!l.includes(sect))sect='';return l.length?'<div class="cats">'+['',...l].map(x=>b(x||'All '+c,'sect|'+x,x==sect)).join('')+'</div>':''};
@@ -686,11 +547,10 @@ Admin(){
  if(set.lock&&!T)return '<form data-g="unlock"><h2>Enter Admin password</h2><input id="p1" type="password" autocomplete="off" placeholder="Password" aria-label="Password"><button class="on">Open Admin</button><p>Forgot the password? Enter your 8-digit recovery code here on the computer.</p></form>';
  const P={};
  const ac=S.cats.includes(cat)?cat:S.cats[0];
- P['Menu items']=row(`<span class="g">Swiggy and Zomato items missing from your menu</span>${b('See and add','gomerge')}`)+row(S.cats.map(c=>b(c,'cat|'+c,c==ac)).join(''))+secBar(ac)+row('Each item: photo, name, selling price, cost. Tap ★ to add it to Favourites. "Sizes" gives an item Half / Full or Small / Medium / Large rates.')+
+ P['Menu items']=row(S.cats.map(c=>b(c,'cat|'+c,c==ac)).join(''))+secBar(ac)+row('Each item: photo, name, selling price, cost. Tap ★ to add it to Favourites. "Sizes" gives an item Half / Full or Small / Medium / Large rates.')+
  row(`<span class="g">For all items ${sect?'in '+esc(sect):'in '+esc(ac)}</span>${b('Add Half / Full','szall|hf')}${b('Add Small / Medium / Large','szall|sml')}`)+
  S.items.filter(i=>i.cat==ac&&(!sect||i.sec==sect)).map(i=>row(`${i.img?`<img class="thumb" src="${esc(i.img)}" alt="">`:''}<label class="f">Photo<input type="file" accept="image/*" data-c="photo|${i.id}"></label>${b('★','fav|'+i.id,i.fav)}<span class="g">${inp(i.name,'i|'+i.id+'|name','text','Name')}</span>${sized(i)?'':inp(i.price,'i|'+i.id+'|price','number','Rate')+inp(i.cost,'i|'+i.id+'|cost','number','Cost')}${b('Sizes','szo|'+i.id,szo==i.id)}${b('Remove','delitem|'+i.id)}`)+
   (sized(i)||szo==i.id?`<div class="szb">${(i.sizes||[]).map((z,j)=>row(`<span class="g">${inp(z.n,`z|${i.id}|${j}.n`,'text','Size')}</span>${inp(z.p||'',`z|${i.id}|${j}.p`,'number','Rate')}${inp(z.c||'',`z|${i.id}|${j}.c`,'number','Cost')}${szo==i.id?b('Remove','szdel|'+i.id+'|'+j):''}`)).join('')}${szo==i.id?`<div class="btns">${sized(i)?'':b('Half / Full','szset|'+i.id+'|hf')+b('Small / Medium / Large','szset|'+i.id+'|sml')}${b('+ Add size','szadd|'+i.id)}</div>`+row(`<span class="g">Section in ${esc(ac)} (optional)</span>${inp(i.sec||'','isec|'+i.id,'text','e.g. Pizza')}`):''}</div>`:'')).join('')+row(b('+ New item','newitem')+`<span class="g"><input id="ns" placeholder="New section in ${esc(ac)}, e.g. Pizza" aria-label="New section"></span>${b('+ Add section','newsec')}`);
- P['Swiggy / Zomato menu']=sec=='Swiggy / Zomato menu'?mergePage():'';
  P['Auto stock']=rulesPage();
  P['Categories']=S.cats.map((c,i)=>row(`<span class="g">${inp(c,'catname|'+i,'text','Category')}</span>${b('Remove','delcat|'+i)}`)).join('')+row(`<span class="g"><input id="nc" placeholder="Category name"></span>${b('Add','newcat')}`);
  P['Payment']=row('These buttons appear when closing a bill. Pending is always available.')+S.pays.map((p,i)=>row(`<span class="g">${esc(p)}</span>${S.pays.length>1?b('Remove','delpay|'+i):''}`)).join('')+row(`<span class="g"><input id="np" placeholder="e.g. PhonePe, Google Pay, Card" aria-label="New payment method"></span>${b('Add','newpay')}`);
@@ -810,7 +670,7 @@ function draw(){
 document.addEventListener('click',e=>{
  const el=e.target.closest('[data-a]');if(!el||!ready)return;
  if(set.lock&&!T&&NEEDPW.test(el.dataset.a.split('|')[0])){const da=el.dataset.a;askPw().then(ok=>{if(!ok)return;const b=[...document.querySelectorAll('[data-a]')].find(b=>b.dataset.a==da);if(!b){draw();return}armed=da;b.click();if(T&&!keepT())shutAdmin()});return}
- if(/^(cancel|szdel|delcat|delitem|delstock|delpay|podel|rvdel|mgundo|hcancel|checkout|delbrand|ntdel)\||^(newkey|nopass)$/.test(el.dataset.a)&&armed!=el.dataset.a){armed=el.dataset.a;el.textContent='Sure? Tap again';return}
+ if(/^(cancel|szdel|delcat|delitem|delstock|delpay|podel|rvdel|hcancel|checkout|delbrand|ntdel)\||^(newkey|nopass)$/.test(el.dataset.a)&&armed!=el.dataset.a){armed=el.dataset.a;el.textContent='Sure? Tap again';return}
  armed='';if(el.dataset.a=='jump')return $('side').scrollIntoView();
  const [a,x,y]=el.dataset.a.split('|');
  if(revClick(a,x)||noteClick(a,x)||hotelClick(a,x,y))return;
@@ -904,12 +764,6 @@ document.addEventListener('click',e=>{
  if(a=='edrule'){rul=x;draw();return}
  if(a=='newrule')S.rules.push({id:rul=uid(),on:'word',k:'',z:'',w:'',s:'',q:1});
  if(a=='delrule')S.rules=S.rules.filter(r=>r.id!=x);
- if(a=='gomerge'){sec='Swiggy / Zomato menu';mSkip=null;scrollTo(0,0);draw();return}
- if(a=='mg'){mSkip.has(+x)?mSkip.delete(+x):mSkip.add(+x);draw();return}
- if(a=='mgall'){mSkip=new Set(x?[]:mergeList().map(m=>m.n));draw();return}
- if(a=='mgshow'){mShow=!mShow;draw();return}
- if(a=='mgundo'){const k=S.items.filter(i=>i.src=='online'&&!(+i.price>0)&&!(i.sizes||[]).some(z=>+z.p>0));S.items=S.items.filter(i=>!k.includes(i));mSkip=null;toast(k.length+' items removed.',1)}
- if(a=='mgadd'){const l=mergeList().filter(m=>!m.hit&&!mSkip.has(m.n));if(!l.length)return toast('Choose at least one item.');l.forEach((m,j)=>{const c=catFor(m.kind);if(!S.cats.includes(c))S.cats.push(c);const sc=secsOf(c).find(x=>wds(x).join()==wds(m.kind).join());S.items.push({id:'o'+Date.now().toString(36)+m.n,n:Date.now()+j,cat:c,name:m.name,price:0,cost:0,on:true,nr:1,src:'online',...(sc?{sec:sc}:{}),...(typeof m.rate=='object'?{sizes:Object.keys(m.rate).map(n=>({n,p:0,c:0}))}:{})})});mSkip=null;toast(l.length+' items added. Your old items and rates are unchanged.',1)}
  if(a=='gorules'){tab='Admin';sec='Auto stock';draw();return}
  if(a=='waste'){const s=S.stock.find(s=>s.id==x);if(!s||!(s.qty>0))return toast('Enter the stock first.');const n=Math.min(1,s.qty);s.qty-=n;S.waste.push({t:Date.now(),amt:n*s.rate})}
  if(a=='backup')return file('amulya-backup.json',JSON.stringify(S,null,1));

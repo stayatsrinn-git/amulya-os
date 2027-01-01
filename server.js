@@ -57,6 +57,16 @@ function openStore(dir){
  if(c4&&c4.v.stk==1&&c4.v.rules){const nm=id=>String((docs.get('stock/'+id)||{v:{}}).v.name||'').trim().toLowerCase(),nap=[...docs].find(([p,d])=>p.startsWith('stock/')&&/^(paper )?napkins?$/i.test(String(d.v.name).trim()));
   const rules=c4.v.rules.map(r=>nm(r.s)=='kulhad'&&!r.x?{...r,x:'30, 35, 40, 45'}:nm(r.s)=='cold drinks'&&+r.q==1?{...r,q:.5}:r);if(nap&&!rules.some(r=>r.on=='day'))rules.push({id:'rday1',on:'day',k:'',z:'',w:'',s:nap[1].v.id,q:3});
   docs.set('config/main',{v:{...c4.v,stk:2,rules},r:++seq})}
+ // comma separated; every word of a part must be in the name, and a part starting with - rules the item out
+ const norm=t=>String(t).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(w=>/^chil+(i|y|ie)$/.test(w)?'chilli':w);
+ const words=(k,name)=>{const n=norm(name),has=t=>{const w=norm(t);return w.length>0&&w.every(x=>n.includes(x)||n.includes(x+'s'))},l=String(k||'').split(',').map(x=>x.trim());return l.some(x=>x[0]!='-'&&has(x))&&!l.some(x=>x[0]=='-'&&has(x.slice(1)))};
+ // once: the Swiggy and Zomato items go into the menu. A name that would change what an item takes out of stock is left alone
+ const c5=docs.get('config/main');
+ if(c5&&!c5.v.mrg){const L=[...docs].filter(([p])=>p.startsWith('items/')).map(([,d])=>d.v).sort((a,b)=>(a.n||0)-(b.n||0)),R=(c5.v.rules||[]).filter(r=>r.on=='word');
+  const m=require('./menu-list')(L,c5.v.cats||[],(i,n)=>R.every(r=>words(r.k,i.name)==words(r.k,n))),t=Date.now();
+  for(const {id,name} of m.rename){const o=docs.get('items/'+id);docs.set('items/'+id,{v:{...o.v,name,was:o.v.name},r:++seq})}
+  m.add.forEach((i,j)=>{if(!docs.has('items/'+i.id))docs.set('items/'+i.id,{v:{...i,n:t+j},r:++seq})});
+  docs.set('config/main',{v:{...c5.v,cats:m.cats,mrg:1},r:++seq})}
  // compact on start, one line per document
  writeSafe(file,[...docs].map(([p,d])=>JSON.stringify([{p,...d}])).join('\n')+'\n');
  let day='',fd=fs.openSync(file,'a');
@@ -65,9 +75,6 @@ function openStore(dir){
   fs.readdirSync(b).filter(f=>/^\d{4}-.*\.jsonl$/.test(f)).sort().slice(0,-30).forEach(f=>fs.unlinkSync(path.join(b,f)))};
  backup();
  // what one order takes out of stock, by the rules
- // comma separated; every word of a part must be in the name, and a part starting with - rules the item out
- const norm=t=>String(t).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(w=>/^chil+(i|y|ie)$/.test(w)?'chilli':w);
- const words=(k,name)=>{const n=norm(name),has=t=>{const w=norm(t);return w.length>0&&w.every(x=>n.includes(x)||n.includes(x+'s'))},l=String(k||'').split(',').map(x=>x.trim());return l.some(x=>x[0]!='-'&&has(x))&&!l.some(x=>x[0]=='-'&&has(x.slice(1)))};
  const uses=v=>{const u={};if(!v||v.status=='cancel'||!(v.lines||[]).length)return u;
   const rules=(docs.get('config/main')||{v:{}}).v.rules||[],parcel=v.type!='Table'&&v.type!='Room';
   for(const r of rules){const q=+r.q||0;if(r.on=='day'||!r.s||!(q>0)||(r.w=='parcel'&&!parcel)||(r.w=='dine'&&parcel))continue;
