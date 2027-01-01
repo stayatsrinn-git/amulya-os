@@ -101,10 +101,11 @@ function openStore(dir){
     if(!cur&&v&&p.startsWith('stays/')&&v.status=='in'&&[...docs].some(([k,d])=>k.startsWith('stays/')&&d.v.status=='in'&&d.v.room==v.room))no.push(p);
    }
    if(no.length)return{conflict:no};
-   const take={};
+   const take={},sep=o=>!!(o.onlNo||o.online),next=(v,p)=>[...docs].filter(([k,d])=>k.startsWith('orders/')&&k!=p&&sep(d.v)==sep(v)).reduce((m,[,d])=>Math.max(m,d.v.no||0),0)+1; // online orders are numbered apart from bills
    const out=changes.map(({p,v})=>{
     if(v&&!raw&&p.startsWith('orders/')){const [used,d]=sold((docs.get(p)||{}).v,v);v={...v};if(used)v.used=used;else delete v.used;for(const k in d)take[k]=(take[k]||0)+d[k]}
-    if(v&&!docs.has(p)&&p.startsWith('orders/')){const all=orders();if(all.some(o=>o.no==v.no))v={...v,no:all.reduce((m,o)=>Math.max(m,o.no||0),0)+1}}
+    if(v&&!docs.has(p)&&p.startsWith('orders/')){if(orders().some(o=>sep(o)==sep(v)&&o.no==v.no))v={...v,no:next(v,p)}}
+    else if(v&&!raw&&p.startsWith('orders/')&&sep(docs.get(p).v)!=sep(v))v={...v,no:next(v,p)}
     if(v&&!docs.has(p)&&p.startsWith('stays/')){const top=[...docs].reduce((m,[k,d])=>k.startsWith('stays/')?Math.max(m,d.v.inv||0):m,0),c=docs.get('config/main');v={...v,inv:Math.max(top+1,Math.round(+(c&&c.v.nextInv))||1)}}
     const d={p,v:v??null,r:++seq};v==null?docs.delete(p):docs.set(p,{v,r:d.r});return d});
    const auto=Object.entries(take).filter(([k,n])=>n&&docs.has('stock/'+k)).map(([k,n])=>{const p='stock/'+k,o=docs.get(p).v,d={p,v:{...o,qty:Math.round(((+o.qty||0)-n)*1000)/1000},r:++seq};docs.set(p,{v:d.v,r:d.r});return d});
@@ -147,16 +148,18 @@ function openMay(p,old,v){
 }
 // Staff phones can take orders, but never lower a bill, take payment or touch closed bills.
 const RATES={101:1500,102:1200,103:2000,104:2000,105:1700,106:2000};
-// Staff can make a new room entry at the fixed rate. Changing or cancelling it, further payments and check-out stay at the counter.
+// Staff can make a new room entry at the room rate or at a custom rate typed by hand. Changing or cancelling it, further payments and check-out stay at the counter.
 function staffStay(v,docs){
- const c=(docs.get('config/main')||{v:{}}).v,rate=+(c.rates||{})[v.room]||RATES[v.room]||2000,H=v.kind=='Hourly',q=H?1:+v.nights,gst=rate>7500?18:5,pays=v.pays;
- return v.by=='staff'&&v.status=='in'&&!v.end&&(c.rooms||[]).includes(v.room)&&(H?+v.hours>0:v.kind=='Day-Night'&&Number.isInteger(q)&&q>0&&q<=60)&&+v.rate===rate&&!v.custom&&+v.gst===gst&&Math.abs(+v.inT-Date.now())<2*864e5
+ const c=(docs.get('config/main')||{v:{}}).v,own=v.custom===true,rate=own?+v.rate:+(c.rates||{})[v.room]||RATES[v.room]||2000,H=v.kind=='Hourly',q=H?1:+v.nights,gst=rate>7500?18:5,pays=v.pays;
+ return v.by=='staff'&&v.status=='in'&&!v.end&&(c.rooms||[]).includes(v.room)&&(H?+v.hours>0:v.kind=='Day-Night'&&Number.isInteger(q)&&q>0&&q<=60)&&+v.rate===rate&&(own?rate>0&&rate<=100000:!v.custom)&&+v.gst===gst&&Math.abs(+v.inT-Date.now())<2*864e5
   &&!!String(v.name||'').trim()&&![...docs].some(([k,d])=>k.startsWith('rstate/')&&d.v.room==v.room&&d.v.s)
   &&Array.isArray(pays)&&pays.every(x=>['Cash','UPI','Prepaid'].includes(x.m)&&x.amt>0)&&pays.reduce((s,x)=>s+x.amt,0)<=Math.round(rate*q*(1+gst/100))}
 function paidRight(v,docs){
  const c=(docs.get('config/main')||{v:{}}).v,ok=[...(c.pays||[]),'Pending'],sub=v.lines.reduce((s,l)=>s+l.q*l.price,0),less=Math.min(sub,v.discP?sub*Math.min(100,+v.disc||0)/100:+v.disc||0);
  if(+(v.gst||0)!=+(c.gst||0)&&!docs.has('orders/'+v.id))return false;
  const net=sub-less+(sub-less)*(+v.svc||0)/100+['cabin','pack','del'].reduce((s,k)=>s+(+v[k]||0),0),total=Math.round(net*(1+(+v.gst||0)/100));
+ // Others: the owner's own order, closed without payment
+ if(v.free||v.pay=='Others')return v.free===1&&v.pay=='Others'&&!v.pays;
  if(!v.pays)return ok.includes(v.pay);
  return Array.isArray(v.pays)&&v.pays.length>1&&v.pays.every(x=>ok.includes(x.m)&&x.amt>0)&&v.pay==v.pays.map(x=>x.m).join(' + ')&&Math.abs(v.pays.reduce((s,x)=>s+x.amt,0)-total)<.01}
 function staffMay(p,old,v,docs){
@@ -168,7 +171,7 @@ function staffMay(p,old,v,docs){
   const f=o=>JSON.stringify({...o,kots:(o.kots||[]).map(k=>({...k,done:0}))});return f(old)==f(v)}
  // a staff phone may also close a bill by taking its payment, for exactly the total of the bill
  const pay=v.status=='settled'&&v.by=='staff'&&!v.online&&!(v.hold||[]).length&&(v.lines||[]).length>0&&paidRight(v,docs);
- if(!pay&&(v.status!='open'||v.pays))return false;
+ if(!pay&&(v.status!='open'||v.pays||v.free))return false;
  const o=old||{lines:[]},n=k=>(k.lines||[]).reduce((m,l)=>(m[l.id+'@'+l.price]=(m[l.id+'@'+l.price]||0)+l.q,m),{}),a=n(o),b=n(v);
  if(Object.keys(a).some(k=>!(b[k]>=a[k])))return false;
  if((v.lines||[]).some(l=>!(l.q>0)||!(l.price>=0)))return false;
@@ -289,7 +292,7 @@ async function start({dir,ui,port=4747,host}){
   const D=[...store.docs],on=(p,v)=>(p.startsWith('orders/')&&v.status=='open')||(p.startsWith('stays/')&&v.status=='in'),when=(p,v)=>+(p.startsWith('orders/')?v.end||v.t:v.t)||0;
   const old=D.filter(([p,d])=>/^(orders|stays|payouts)\//.test(p)&&!on(p,d.v)&&when(p,d.v)<CUT),ch=old.map(([p,d])=>({p,v:null,r:d.r}));
   if(old.length){
-   for(const [k,f] of [['orders/','no'],['stays/','inv']]){const left=D.filter(([p,d])=>p.startsWith(k)&&!old.some(o=>o[0]==p));left.sort((a,b)=>a[1].v.t-b[1].v.t).forEach(([p,d],i)=>{if(d.v[f]!=i+1)ch.push({p,r:d.r,v:{...d.v,[f]:i+1}})})}
+   for(const [k,f] of [['orders/','no'],['stays/','inv']]){const left=D.filter(([p,d])=>p.startsWith(k)&&!old.some(o=>o[0]==p));const n=[0,0];left.sort((a,b)=>a[1].v.t-b[1].v.t).forEach(([p,d])=>{const i=++n[d.v.onlNo||d.v.online?1:0];if(d.v[f]!=i)ch.push({p,r:d.r,v:{...d.v,[f]:i}})})}
    const c=store.docs.get('config/main');if(+c.v.nextInv!=1)ch.push({p:'config/main',v:{...c.v,nextInv:1},r:c.r});
    const r=store.commit(ch,false,false,true);if(!r.ok)return;cast({ch:r.ok})}
   set.fresh2027=1;keep()};
